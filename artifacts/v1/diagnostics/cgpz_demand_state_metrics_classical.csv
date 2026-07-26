@@ -1,0 +1,13 @@
+model,lane,training_mode,uses_future_known_covariates,demand_state,n_rows,wmape,r2,mae
+Last,history_only,classical,False,nonzero,1317,0.7578437761847128,0.011192374944632988,67.98785117691723
+Last,history_only,classical,False,zero,3,,0.0,13.0
+Seasonal-Naive-4,history_only,classical,False,nonzero,1317,0.7928836827449619,0.003990392156937084,71.13135914958238
+Seasonal-Naive-4,history_only,classical,False,zero,3,,0.0,12.333333333333334
+MA-4,history_only,classical,False,nonzero,1317,0.773954515831436,0.008335127839100953,69.4331814730448
+MA-4,history_only,classical,False,zero,3,,0.0,16.333333333333332
+ETS-damped,history_only,classical,False,nonzero,1317,0.8055842917103494,0.015363373936850278,72.27075903558807
+ETS-damped,history_only,classical,False,zero,3,,0.0,39.807504815515955
+RandomForest,history_only,classical,False,nonzero,1317,0.6892428451482763,0.32653779273059735,61.83350903349582
+RandomForest,history_only,classical,False,zero,3,,0.0,24.533757407407403
+RandomForest,native_future_known,classical,True,nonzero,1317,0.708697340015055,0.33852639112481797,63.57881504944478
+RandomForest,native_future_known,classical,True,zero,3,,0.0,19.043392592592586

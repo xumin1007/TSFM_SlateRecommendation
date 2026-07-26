@@ -1,0 +1,119 @@
+{
+  "config": {
+    "bootstrap_repetitions": 2000,
+    "horizon": 30,
+    "random_forest_estimators": 500,
+    "random_forest_min_samples_leaf": 2,
+    "random_seed": 12345,
+    "seasonal_period": 4,
+    "train_weeks": 70,
+    "validation_context_weeks": 40,
+    "validation_weeks": 30
+  },
+  "dataset": "CGPZ retail demand data",
+  "evidence_boundary": "real demand-prediction comparison; not real slate policy value",
+  "model": {
+    "chronos_forecasting_version": "2.3.1",
+    "cross_learning": false,
+    "device": "cpu",
+    "fine_tuning": {
+      "reason": "optional in V1; zero-shot comparison was frozen as the required TSFM run",
+      "run": false
+    },
+    "id": "autogluon/chronos-2-small",
+    "lanes": [
+      {
+        "lane": "history_only",
+        "selected_quantile": 0.2,
+        "test_runtime_seconds": 0.029947957955300808,
+        "validation_r2_by_quantile": {
+          "0.01": -0.30640033175937353,
+          "0.05": -0.038668307987070216,
+          "0.1": 0.01261757530997587,
+          "0.15": 0.027502296784693403,
+          "0.2": 0.031063664395519552,
+          "0.25": 0.024168906825979497,
+          "0.3": 0.009301921170200678,
+          "0.35": -0.012764589937708015,
+          "0.4": -0.04294640460096333,
+          "0.45": -0.08523932716953087,
+          "0.5": -0.13669460332145844,
+          "0.55": -0.1889525926203639,
+          "0.6": -0.25031361649076955,
+          "0.65": -0.3098691337674173,
+          "0.7": -0.3791707151374606,
+          "0.75": -0.4937824137078006,
+          "0.8": -0.6304954872730677,
+          "0.85": -0.9351727193968453,
+          "0.9": -1.3697822968487223,
+          "0.95": -3.0931820174082967,
+          "0.99": -14.265240165267954
+        },
+        "validation_runtime_seconds": 0.1960489577613771
+      },
+      {
+        "lane": "native_future_known",
+        "selected_quantile": 0.75,
+        "test_runtime_seconds": 0.05184529209509492,
+        "validation_r2_by_quantile": {
+          "0.01": -0.36062378409461426,
+          "0.05": 0.0652981478166258,
+          "0.1": 0.1675467873161336,
+          "0.15": 0.22449453728033686,
+          "0.2": 0.2747282865641404,
+          "0.25": 0.31141077237816395,
+          "0.3": 0.3445714605493889,
+          "0.35": 0.3741063266857835,
+          "0.4": 0.4007977826935809,
+          "0.45": 0.42196633297661146,
+          "0.5": 0.44053449893475083,
+          "0.55": 0.45631930731742176,
+          "0.6": 0.4688370293900155,
+          "0.65": 0.47756155488586693,
+          "0.7": 0.48157189396714617,
+          "0.75": 0.48208319411646616,
+          "0.8": 0.4709836764874269,
+          "0.85": 0.4245797825387789,
+          "0.9": 0.3334711274623483,
+          "0.95": -0.06900864385151295,
+          "0.99": -3.244367313364573
+        },
+        "validation_runtime_seconds": 0.046128000132739544
+      }
+    ],
+    "load_seconds": 0.054515833966434,
+    "local_path": "/private/tmp/tsfm-hf-cache/models--autogluon--chronos-2-small/snapshots/ddec01313e50b6bc58ebaa92ede81bc24a3d9f9a",
+    "quantile_levels": [
+      0.01,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95,
+      0.99
+    ],
+    "revision": "ddec01313e50b6bc58ebaa92ede81bc24a3d9f9a",
+    "torch_version": "2.13.0",
+    "transformers_version": "5.14.1",
+    "weights_sha256": "492290ae82bb89f9769e3479ce90b3179de1f33e600c34daa0352531538b23cd"
+  },
+  "outputs": {
+    "bootstrap": "artifacts/v1/diagnostics/cgpz_paired_sku_bootstrap.csv",
+    "forecasts": "artifacts/v1/forecasts/cgpz_test_forecasts.csv",
+    "table1": "artifacts/v1/tables/table1_cgpz_prediction.csv"
+  }
+}
