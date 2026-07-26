@@ -1,0 +1,15 @@
+{
+  "architecture": "arm64",
+  "chronos_forecasting": "2.3.1",
+  "experiment_code_commit": "e2bad2da26c9be3ec4afc787c4518ee4c60c072e",
+  "numpy": "2.5.1",
+  "operating_system": "macOS 26.5.1",
+  "pandas": "3.0.5",
+  "pytest": "9.1.1",
+  "python": "3.12.13",
+  "scikit_learn": "1.9.0",
+  "scipy": "1.18.0",
+  "statsmodels": "0.14.6",
+  "torch": "2.13.0",
+  "transformers": "5.14.1"
+}

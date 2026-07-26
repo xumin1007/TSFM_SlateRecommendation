@@ -63,8 +63,8 @@ measured by independent simulator rollout; IPS, SNIPS, and cross-fitted DR
 are then tested against that reference.  Full retrieval, multiple parallel
 retail datasets, multiple complex simulator families, and long-run feedback
 are explicitly deferred.  This document specifies the V1 setting,
-assumptions, algorithms, metrics, and evidence boundaries; it does not
-report benchmark results.
+assumptions, algorithms, metrics, and evidence boundaries, and reports the
+first completed V1 experiment.
 \end{abstract}
 
 \keywords{slate recommendation, fixed-candidate reranking, retail demand
@@ -909,36 +909,59 @@ threshold.
 \section{Current Implementation Status}
 \label{sec:status}
 
-The structural smoke-test core currently includes:
+The V1 implementation and E0--E4 experiments are complete on branch
+\texttt{codex/v1-numerical-experiments}.  The delivered components include:
 \begin{itemize}
-  \item reproducible world, stationary demand, user--item preference, and
-        fixed candidate-set generation;
-  \item an immutable request context shared by logger and response;
-  \item PBM exposure and normalized substitute/complement interaction;
-  \item expected and sampled click/GMV outcomes;
-  \item exact whole-page logging propensity;
-  \item uniform, logging, and deterministic Top-\(K\) policy interfaces;
-  \item 29 passing automated tests.
+  \item the reproducible structural core, shared request context, exact
+        whole-page propensity, rollout, and exhaustive small-\(M\) oracle;
+  \item the calibrated temporal intermittent-demand DGP and observable
+        interaction-aware policy;
+  \item IPS, SNIPS, and cross-fitted DR with overlap and coverage
+        diagnostics;
+  \item CGPZ classical, Random Forest, and zero-shot
+        Chronos-2-small forecasts under a common 70/30 temporal split;
+  \item CGPZ semi-synthetic and formal-simulator policy-value experiments;
+  \item OBD calibration over all, men, and women campaigns;
+  \item four pre-specified result tables, repetition-level outputs,
+        sensitivity diagnostics, and 73 passing automated tests.
 \end{itemize}
-These are software-correctness results, not algorithm-performance findings.
 
-The formal V1 experiment remains blocked on:
-\begin{enumerate}
-  \item scaling preference by \(1/\sqrt d\) and calibrating click, purchase,
-        saturation, and GMV distributions;
-  \item implementing the temporal intermittent-demand DGP;
-  \item completing rollout, exact small-\(M\) oracle, and shared log
-        generation;
-  \item implementing IPS, SNIPS, and cross-fitted DR;
-  \item completing OBD external calibration;
-  \item completing CGPZ model comparison and out-of-sample forecasts;
-  \item implementing the interaction-aware target policy and producing the
-        four pre-specified result tables.
-\end{enumerate}
+The first V1 run gives the following bounded findings:
+\begin{itemize}
+  \item Chronos-2-small in the native future-known lane obtains WMAPE
+        \(0.520\) and \(R^2=0.667\) on CGPZ, versus WMAPE \(0.709\) and
+        \(R^2=0.339\) for the corresponding Random Forest baseline.
+  \item In the formal main cell
+        \((M=20,\epsilon=0.1,\gamma_0=0.5)\), the learned
+        interaction-aware policy improves value over Top-\(K\) by
+        \(0.197\), \(0.214\), and \(0.216\) under oracle,
+        Chronos-calibrated, and Random-Forest-calibrated prediction
+        controls, respectively.
+  \item Across the structural grid, the mean learned interaction advantage
+        is \(-0.001\), \(0.070\), \(0.546\), and \(1.974\) at
+        \(\gamma_0=0\), \(0.25\), \(0.5\), and \(1\), respectively.  This
+        is consistent with an interaction-specific rather than
+        unconditional gain.
+  \item The CGPZ prediction-to-value bridge is not stable to the declared
+        demand-coupling and response-temperature sensitivity grid:
+        Spearman correlation ranges from \(-0.286\) to \(0.619\), and the
+        best forecast input changes.
+  \item Simulator OPE passes the pre-specified exact-binomial coverage gate,
+        but overlap-pressure point coverage is only \(0.867\)--\(0.900\).
+        In OBD, all three estimators pass for the men campaign but fail the
+        coverage gate for the all and women campaigns.
+\end{itemize}
+
+The negative calibration and stability findings are retained.  Simulator
+policy values remain simulator-internal, CGPZ bridge values are
+semi-synthetic rather than real uplift, and OBD validates only scalar
+one-step OPE arithmetic.  The complete numeric report is stored in
+\texttt{artifacts/v1/V1\_EXPERIMENT\_REPORT.md}; the four machine-readable
+tables are stored under \texttt{artifacts/v1/tables/}.
 
 \begin{appendices}
 
-\section{Planned Main Tables}
+\section{Main Result Tables}
 
 \begin{table}[H]
   \centering

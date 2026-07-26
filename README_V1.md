@@ -25,23 +25,27 @@ V1 = **固定候选集 \(R_t(M)\) 内的 ordered slate reranking 基准**。一�
 
 ## 2. 当前代码状态
 
-- **分支**：`feat/sim-core`（代码在此；`docs/` 与论文可留在此分支，完工后合回 `main`）。
+- **分支**：`codex/v1-numerical-experiments`。
 - **包**：`src/slatesim/`，用 `pip install -e '.[dev]'` 安装，`pytest` 运行。
-- **已完成 = Checkpoint 1 + 2（29 项测试全绿）**：
-  - CP1 请求状态层：`config.py`（`SimConfig` 冻结默认 + 命名 RNG 流 `rng_for`）、`world.py`、`demand.py`、`preference.py`、`candidates.py`、`context.py`（`RequestContext` = 单一请求状态，logger 与 reward 共用同一份 `log_demand`/`pref_row`）
-  - CP2 机制层：`exposure.py`（PBM）、`interaction.py`（符号交互 + K 归一）、`response.py`（utilities、click/buy、expected+sampled reward）、`logging_policy.py`（整页 propensity `P(M,K)`）、`policies.py`（`sample`+`log_probability`；Uniform/Logging/TopK）
-- **未完成**：
-  - **Checkpoint 3**（计划 #1 剩余）：`environment.py`（共享 eval contexts、dataset、rollout）、`oracle.py`（exhaustive `oracle_M`）、`validation/level1.py`
-  - 计划 #1 之后（按 spec §9 顺序，需各写新计划）：**OPE 估计器库**（IPS/SNIPS/cross-fitted DR + ESS/CI + \(\pi=\mu\) null test）、**OBD 外部校准**、**CGPZ 数据审计+预测比较**、**正式时间需求 DGP**、**interaction-aware policy**、四张主表。
+- **V1 已完成（73 项测试全绿）**：
+  - E0：共享请求状态、三路 RNG、整页 propensity、rollout、exhaustive oracle、Level-1、\(\pi=\mu\) null test；
+  - E1：CGPZ 数据审计、70/30 时间切分、传统模型、RandomForest 与 Chronos-2-small zero-shot；
+  - E2：CGPZ 半合成桥、正式结构 DGP、Top-K / learned interaction / interaction oracle / exact oracle、\(\alpha\) 与响应温度敏感性；
+  - E3：模拟器 IPS/SNIPS/cross-fitted DR，主单元与 overlap-pressure 单元；
+  - E4：OBD 三个 campaign 的 100 次重复外部校准。
+- **结果产物**：`artifacts/v1/V1_EXPERIMENT_REPORT.md`、`artifacts/v1/tables/`、`artifacts/v1/replicates/`、`artifacts/v1/diagnostics/` 和 `artifacts/v1/data_audits/`。
+- **保留的负面结果**：CGPZ 桥的预测→价值排名对 \(\alpha\)/响应温度不稳定；OBD 的 all 和 women campaign 覆盖率未通过门槛；E3 overlap-pressure 点覆盖率仅 0.867–0.900。
 
-> 论文 `mainTSFM.pdf` §9 的"29 tests"与当前提交一致（CP1+CP2）。继续开发后请同步更新论文 §9 与本文件的状态。
+> `sim-core-v1` 标记 E0 核心完成点；完整数值试验结果由提交 `e2bad2d` 及后续报告提交记录。
 
-## 3. 继续执行怎么做
+## 3. 复核或重跑
 
-1. 先在 `feat/sim-core` 上跑 `pip install -e '.[dev]' && pytest` 确认 29 项绿。
-2. **继续 inline 执行计划 #1 的 Checkpoint 3**（CP1+CP2 已完成；`docs/plans/2026-07-26-structural-simulator.md` 有逐任务 TDD 代码、命令、预期输出、commit）。用户偏好**教学式**：每个 checkpoint 先讲"现实对应什么、已知/未知什么"，再实现+跑测试+展示一条真实日志，然后暂停复核。
-3. CP1–3 完成即 **E0 的 OPE-无关子集**通过（propensity 归一、oracle 证书、RNG 分离、\(\gamma_0=0\) 可加、rollout 精度）。**E0 的 \(\pi=\mu\) null test 需要 OPE 库**，属下一个计划。
-4. 之后按 **spec §9 实施顺序**逐块写新计划并执行：OPE 库 → OBD 校准 → CGPZ 预测 → 正式 DGP → interaction-aware policy → E2/E3 出表。
+1. 安装：`pip install -e '.[dev,experiment,tsfm]'`。
+2. 下载/核验数据：`python scripts/download_v1_data.py`。脚本使用官方 CGPZ 与 OBD 来源，并核对冻结的 SHA-256。
+3. 快速验收：`pytest`，再运行 `python scripts/validate_v1_artifacts.py`。
+4. 按需重跑：`scripts/run_cgpz_classical.py` → `run_cgpz_chronos.py` → `run_formal_calibration.py` → `run_cgpz_bridge_e2.py` / `run_structural_e2.py` → `run_structural_e3.py`；OBD 用 `run_obd_calibration.py`。
+
+完整 OBD 解压后约 11.7 GB；Chronos 首次运行需下载公开模型。主试验已经提交结果，不需要为阅读报告而重新下载。
 
 ## 4. V1 范围一屏速览
 
@@ -74,17 +78,17 @@ V1 = **固定候选集 \(R_t(M)\) 内的 ordered slate reranking 基准**。一�
 2. **半合成桥效度敏感性**（主文 §5.3 + 附录 B §B.2.6）：把耦合 \(\alpha\) 与响应温度纳入扫描，报告"预测→决策"关系随其是否稳定；窄区间才成立的 uplift = artifact。
 3. **CGPZ 统计功效**（附录 B §B.2.5 后）：44 SKU 误差棒宽，报跨-SKU bootstrap CI + 销量分层；结论只"例示"不"定论"。
 4. **OBD 只校标量 OPE**（主文 §5.5 + 附录 B §B.3.2）：slate-OPE 正确性主靠 E0 的 \(\pi=\mu\) null test，OBD 是估计器算术的真实数据 smoke test。
-5. **文档-代码状态一致**（主文 §9）：当前论文 §9 的"29 tests"与提交一致（CP1+CP2）；继续开发时保持论文/README 的"实现状态/测试数"对齐真实提交，且 smoke-test ≠ TSFM 主实验完成。
+5. **文档-代码状态一致**（主文 §9）：当前论文 §9、README、测试数和四张主表均与 V1 完成状态一致；后续修改仍须核对真实提交，且模拟器 smoke test 不得替代正式主实验。
 
 ## 8. 开发环境与约定
 
 ```bash
 pip install -e '.[dev]'     # numpy, scipy, pytest
 pytest                       # 跑全部测试
-git branch --show-current    # 应为 feat/sim-core
+git branch --show-current    # 应为 codex/v1-numerical-experiments
 ```
 
-- 代码在 `feat/sim-core`，逐任务/逐 checkpoint commit（信息用 `feat:`/`chore:`/`test:` 前缀）。
+- 代码在 `codex/v1-numerical-experiments`，逐任务/逐 checkpoint commit（信息用 `feat:`/`chore:`/`test:` 前缀）。
 - commit 结尾附 `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`。
 - 计划完成后用 `superpowers:finishing-a-development-branch` 收尾（合并回 `main`）。
 - `arch-frozen-v7` 标签是**长期完整架构**的历史记录，**不是** V1 范围；V1 以本目录 2026-07-26 的 specs 为准。

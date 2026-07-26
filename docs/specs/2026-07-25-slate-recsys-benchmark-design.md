@@ -261,7 +261,7 @@ DM 和 exact replay 只作程序检查或辅助消融，不作为主要策略基
 
 ### 4.1 需求模型：分两阶段实现
 
-当前代码检查版只有：
+初始代码检查版只有：
 
 \[
 \log d_{i,t}=a_i+\eta_{i,t}.
@@ -530,9 +530,11 @@ policy pair、estimator、on-policy reference、OPE estimate、error、coverage�
 7. 实现 Top-K 与 interaction-aware policy；
 8. 运行 E2/E3，生成四张主表与稳健性分析。
 
-当前已实现的 \(\log d_{i,t}=a_i+\eta_{i,t}\) 只属于第 1 步。它不是正式 TSFM 实验已经完成的标志。
+初始 \(\log d_{i,t}=a_i+\eta_{i,t}\) smoke test 只属于第 1 步，不能单独作为正式 TSFM 主实验完成的证据。
 
-**状态一致性守则（复核补充，2026-07-26）。** 论文/文档中任何“当前实现状态”“通过测试数”必须与实际提交状态（分支、commit、测试数）一致。截至本次修订，代码分支 `feat/sim-core` 已完成 **Checkpoint 1+2**（请求状态层 + 机制层：config/world/demand/preference/candidates/context/exposure/interaction/response/logging_policy/policies），**29 项测试全绿**，与论文 §9 一致；**Checkpoint 3**（environment/rollout、oracle、level1）待做。守则本身不变：报告状态须核对 `git log` 与 `pytest`，且 smoke-test 核心不得作为“TSFM 主实验已完成”的证据。
+**状态一致性守则（复核补充，2026-07-26）。** 论文/文档中任何“当前实现状态”“通过测试数”必须与实际提交状态（分支、commit、测试数）一致。截至 V1 数值试验完成，代码分支 `codex/v1-numerical-experiments` 已按上述顺序完成 E0–E4、正式时序 DGP、可观测 interaction-aware policy、四张主表和跨表验收，**73 项测试全绿**。结果报告为 `artifacts/v1/V1_EXPERIMENT_REPORT.md`。守则本身不变：状态须核对 `git log` 与 `pytest`，且模拟器结果、半合成 value 和 OBD 标量校准不得越过各自的证据边界。
+
+**首次 V1 结果摘要。** CGPZ 原生协变量赛道中，zero-shot Chronos-2-small 得到 WMAPE \(0.520\)、\(R^2=0.667\)，优于本次传统基线；在结构模拟器与 CGPZ 半合成桥的正交互单元中，learned interaction policy 通常优于 Top-K，但在 \(\gamma_0=0\) 时平均优势约为零。另一方面，CGPZ 桥的预测质量→policy value 排名对需求耦合与响应温度不稳定，OBD 的 all/women campaign 覆盖率门槛失败，模拟器 overlap-pressure 单元的点覆盖率为 \(0.867\)–\(0.900\)。这些负面结果保留在主表和报告中。
 
 ## 10. 后续扩展路线
 
