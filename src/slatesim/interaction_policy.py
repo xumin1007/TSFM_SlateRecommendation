@@ -6,6 +6,7 @@ import itertools
 import math
 
 import numpy as np
+from scipy.special import expit
 
 
 @dataclass(frozen=True)
@@ -240,28 +241,55 @@ class LearnedInteractionPolicy:
         self.examination = (
             rho_pos ** np.arange(K)
         )
+        self._cache_key = None
+        self._local_slates = None
+        self._price_feature = None
+        self._pair_feature = None
 
     def sample(self, context, rng=None):
-        local_slates = enumerate_local_slates(
-            len(context.R),
-            self.K,
+        key = tuple(
+            np.asarray(context.R, dtype=int).tolist()
         )
-        features = _slate_feature_matrix(
-            self.world,
-            context,
-            local_slates,
-            self.examination,
-        )
-        coefficients = np.asarray(
-            [
-                self.surrogate.base_coefficient,
-                self.surrogate.price_coefficient,
-                self.surrogate.pair_coefficient,
-            ]
-        )
+        if key != self._cache_key:
+            local_slates = enumerate_local_slates(
+                len(context.R),
+                self.K,
+            )
+            item_ids = context.R[local_slates]
+            relation = public_relation_matrix(
+                self.world,
+                context.R,
+            )
+            pair = np.zeros(
+                local_slates.shape[0],
+                dtype=float,
+            )
+            for left in range(self.K):
+                for right in range(left + 1, self.K):
+                    pair += relation[
+                        local_slates[:, left],
+                        local_slates[:, right],
+                    ]
+            self._cache_key = key
+            self._local_slates = local_slates
+            self._price_feature = (
+                np.log(self.world.prices[item_ids])
+                * self.examination
+            ).sum(axis=1)
+            self._pair_feature = pair
+        local_slates = self._local_slates
+        base_feature = (
+            _policy_scores(context)[local_slates]
+            * self.examination
+        ).sum(axis=1)
         objective = (
             self.surrogate.intercept
-            + features @ coefficients
+            + self.surrogate.base_coefficient
+            * base_feature
+            + self.surrogate.price_coefficient
+            * self._price_feature
+            + self.surrogate.pair_coefficient
+            * self._pair_feature
         )
         return context.R[
             local_slates[int(np.argmax(objective))]
@@ -283,6 +311,11 @@ class OracleInteractionPolicy:
         K: int,
         gamma0: float,
         rho_pos: float,
+        click_intercept: float = -4.0,
+        response_temperature: float = 1.0,
+        lambda_u: float = 0.5,
+        tau_buy: float = 1.0,
+        reward_regime: str = "gmv",
     ):
         self.world = world
         self.K = K
@@ -290,33 +323,80 @@ class OracleInteractionPolicy:
         self.examination = (
             rho_pos ** np.arange(K)
         )
+        self.click_intercept = click_intercept
+        self.response_temperature = (
+            response_temperature
+        )
+        self.lambda_u = lambda_u
+        self.tau_buy = tau_buy
+        self.reward_regime = reward_regime
+        self._cache_key = None
+        self._local_slates = None
+        self._gamma = None
 
     def sample(self, context, rng=None):
-        local_slates = enumerate_local_slates(
-            len(context.R),
-            self.K,
+        key = tuple(
+            np.asarray(context.R, dtype=int).tolist()
         )
-        scores = _policy_scores(context)[
-            local_slates
-        ]
-        relation = public_relation_matrix(
-            self.world,
-            context.R,
+        if key != self._cache_key:
+            local_slates = enumerate_local_slates(
+                len(context.R),
+                self.K,
+            )
+            relation = public_relation_matrix(
+                self.world,
+                context.R,
+            )
+            gamma = np.zeros(
+                local_slates.shape,
+                dtype=float,
+            )
+            if self.K > 1:
+                for position in range(self.K):
+                    for other in range(self.K):
+                        if other == position:
+                            continue
+                        gamma[:, position] += relation[
+                            local_slates[:, position],
+                            local_slates[:, other],
+                        ]
+                gamma *= self.gamma0 / (self.K - 1)
+            self._cache_key = key
+            self._local_slates = local_slates
+            self._gamma = gamma
+        local_slates = self._local_slates
+        scores = _policy_scores(context)[local_slates]
+        utilities = (
+            scores
+            + self._gamma
+            + self.click_intercept
+        ) / self.response_temperature
+        click_probability = (
+            expit(utilities) * self.examination
         )
-        gamma = np.zeros_like(scores)
-        if self.K > 1:
-            for position in range(self.K):
-                for other in range(self.K):
-                    if other == position:
-                        continue
-                    gamma[:, position] += relation[
-                        local_slates[:, position],
-                        local_slates[:, other],
-                    ]
-            gamma *= self.gamma0 / (self.K - 1)
-        objective = (
-            (scores + gamma) * self.examination
-        ).sum(axis=1)
+        if self.reward_regime == "click":
+            objective = click_probability.sum(axis=1)
+        elif self.reward_regime == "gmv":
+            prices = self.world.prices[
+                context.R[local_slates]
+            ]
+            purchase_probability = (
+                click_probability
+                * expit(
+                    utilities
+                    - self.lambda_u
+                    * np.log(prices)
+                    - self.tau_buy
+                )
+            )
+            objective = (
+                prices * purchase_probability
+            ).sum(axis=1)
+        else:
+            raise ValueError(
+                f"unknown reward regime: "
+                f"{self.reward_regime}"
+            )
         return context.R[
             local_slates[int(np.argmax(objective))]
         ]

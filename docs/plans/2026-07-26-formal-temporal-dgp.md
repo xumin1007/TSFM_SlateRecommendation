@@ -113,8 +113,10 @@ For every environment cell it cross-fits a ridge reward surrogate with
 base-score, price, position, and public pair-relation features. The
 learned pair coefficient is frozen before evaluation. Its deterministic
 policy exactly maximizes that observable surrogate over the candidate
-set. `InteractionAware-Oracle` substitutes the true interaction
-strength only as a non-deployable upper comparison. `oracle_M` exactly
+set. `InteractionAware-Oracle` uses the same forecast score and price,
+substitutes the true interaction strength inside the declared response
+function, and exactly maximizes predicted GMV. It is a non-deployable
+interaction-information upper comparison. `oracle_M` exactly
 maximizes simulator expected reward and carries an exact-enumeration
 certificate.
 
@@ -126,7 +128,8 @@ Main structural grid, with `K=3`:
 - `M` in `{20, 50}`;
 - logger exploration in `{0.10, 0.20}`;
 - seeds `{101, 202, 303}`;
-- 600 shared conditional-mean rollout contexts per seed and cell.
+- 200 shared conditional-mean rollout contexts per seed and cell,
+  formed as two users for each of 100 weeks.
 
 The CGPZ bridge uses all 44 items, 30 test weeks, 20 users per week,
 and the same three seeds. Main decision policies are deterministic.
@@ -134,6 +137,12 @@ Every row reports value, standard error, logger uplift, exact
 regret-to-`oracle_M`, learned advantage \(A\), and interaction change
 \(I\). The conditional-mean rollout removes outcome Monte Carlo noise
 but retains request/context variation.
+
+Compute history: before any structural-grid reward was run, a
+single-oracle timing benchmark showed that 600 contexts across the
+full exact-surrogate grid would exceed the local compute window. The
+structural count was reduced from 600 to 200. The already-frozen CGPZ
+bridge remains 600 contexts per seed.
 
 ## E3 protocol
 
@@ -152,13 +161,20 @@ The frozen main cell is `M=20`, `K=3`, `gamma0=0.5`,
 - 20,000 conditional-mean rollout contexts for the reference;
 - IPS, SNIPS, and 5-fold cross-fitted DR;
 - ridge penalty `1e-6`;
-- 32 target-policy samples per context for DR integration;
+- 8 target-policy samples per context for DR integration;
 - no propensity or weight clipping.
 
 Coverage compares the OPE/reference difference using their combined
 standard errors. Its exact binomial 95% interval must contain 0.95 to
 pass. Failed coverage, low ESS, or non-finite estimates remain in
 Table 3 and are not repaired after inspection.
+
+Compute history: the first timing-only E3 attempt used 32 DR
+target-policy samples and took about 30 seconds per repetition. It was
+stopped after two repetitions, before any aggregate coverage result
+existed. The integration count was reduced to 8; all repetition,
+log-size, rollout-reference, fold, and no-clipping choices remain
+unchanged.
 
 ## Outputs
 

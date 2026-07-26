@@ -1,0 +1,34 @@
+{
+  "cells": [
+    {
+      "M": 20,
+      "cell": "main",
+      "epsilon": 0.1
+    },
+    {
+      "M": 50,
+      "cell": "overlap_pressure",
+      "epsilon": 0.01
+    }
+  ],
+  "config": {
+    "confidence_level": 0.95,
+    "dr_policy_samples": 8,
+    "evaluation_log_rows": 3000,
+    "kl_contexts": 1000,
+    "n_folds": 5,
+    "repetitions": 30,
+    "ridge_penalty": 1e-06,
+    "rollout_contexts": 20000,
+    "target_training_rows": 3000
+  },
+  "evidence_boundary": "ordered-slate OPE inside the formal simulator",
+  "experiment": "E3 simulator OPE",
+  "prediction_control": {
+    "log_noise_sigma": 0.6662152032615923,
+    "target_wmape": 0.5202030837714948,
+    "wmape": 0.5202030837714948
+  },
+  "target_policy_training": "independent training log per repetition",
+  "weight_clipping": null
+}

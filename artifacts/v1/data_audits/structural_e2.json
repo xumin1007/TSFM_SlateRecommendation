@@ -1,0 +1,42 @@
+{
+  "K": 3,
+  "M": [
+    20,
+    50
+  ],
+  "context_construction": "two users per each of 100 weeks; one shared candidate set per week",
+  "contexts_per_seed_cell": 200,
+  "demand_config": {
+    "burn_in": 52,
+    "category_innovation_sd": 0.12,
+    "inactive_logit_sd": 0.75,
+    "inactive_probability": 0.03,
+    "item_innovation_sd": 0.3,
+    "periods": 100,
+    "promotion_log_uplift": 0.6931471805599453,
+    "promotion_probability": 0.1,
+    "rho_category": 0.5,
+    "rho_d": 0.45,
+    "seasonal_amplitude_max": 0.3,
+    "seasonal_amplitude_min": 0.1,
+    "seasonal_period": 52
+  },
+  "epsilon": [
+    0.1,
+    0.2
+  ],
+  "evidence_boundary": "formal structural simulator-internal GMV",
+  "experiment": "E2 formal structural DGP",
+  "gamma0": [
+    0.0,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "interaction_training_records_per_cell": 3000,
+  "seeds": [
+    101,
+    202,
+    303
+  ]
+}

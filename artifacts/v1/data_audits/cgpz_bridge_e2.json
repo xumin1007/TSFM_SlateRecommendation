@@ -1,0 +1,158 @@
+{
+  "candidate_items": 44,
+  "category_names": [
+    "01.Streaming sticks",
+    "02.Portable smartphone chargers",
+    "03.Bluetooth speakers",
+    "04.Selfie sticks",
+    "05.Bluetooth tracker",
+    "06.Mobile phone accessories",
+    "07.Headphones",
+    "08.Digital pencils",
+    "09.Smartphone stands",
+    "10.VR headset",
+    "11.Fitness trackers",
+    "12.Flash drives"
+  ],
+  "evidence_boundary": "semi-synthetic simulator-internal GMV; not real CGPZ deployment uplift",
+  "experiment": "E2 CGPZ semi-synthetic bridge",
+  "gamma0": [
+    0.0,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "interaction_training_records_per_cell": 3000,
+  "methods": {
+    "Chronos-2-small|history_only|zero-shot": {
+      "lane": "history_only",
+      "model": "Chronos-2-small",
+      "prediction_mae": 70.00945771444927,
+      "prediction_r2": -0.0155057716140587,
+      "prediction_wmape": 0.7821557513950202,
+      "training_mode": "zero-shot"
+    },
+    "Chronos-2-small|native_future_known|zero-shot": {
+      "lane": "native_future_known",
+      "model": "Chronos-2-small",
+      "prediction_mae": 46.56251102324688,
+      "prediction_r2": 0.6666028479113999,
+      "prediction_wmape": 0.5202030837714948,
+      "training_mode": "zero-shot"
+    },
+    "ETS-damped|history_only|classical": {
+      "lane": "history_only",
+      "model": "ETS-damped",
+      "prediction_mae": 72.19697891236063,
+      "prediction_r2": 0.0154620980632618,
+      "prediction_wmape": 0.806595053485083,
+      "training_mode": "classical"
+    },
+    "Last|history_only|classical": {
+      "lane": "history_only",
+      "model": "Last",
+      "prediction_mae": 67.86287878787878,
+      "prediction_r2": 0.0113512768838551,
+      "prediction_wmape": 0.758173862261005,
+      "training_mode": "classical"
+    },
+    "MA-4|history_only|classical": {
+      "lane": "history_only",
+      "model": "MA-4",
+      "prediction_mae": 69.3125,
+      "prediction_r2": 0.0084917530826369,
+      "prediction_wmape": 0.7743692393631878,
+      "training_mode": "classical"
+    },
+    "RandomForest|history_only|classical": {
+      "lane": "history_only",
+      "model": "RandomForest",
+      "prediction_mae": 61.74873687070926,
+      "prediction_r2": 0.3266320413542491,
+      "prediction_wmape": 0.6898657875882237,
+      "training_mode": "classical"
+    },
+    "RandomForest|native_future_known|classical": {
+      "lane": "native_future_known",
+      "model": "RandomForest",
+      "prediction_mae": 63.47759818022466,
+      "prediction_r2": 0.3386274236165247,
+      "prediction_wmape": 0.7091808753027613,
+      "training_mode": "classical"
+    },
+    "Seasonal-Naive-4|history_only|classical": {
+      "lane": "history_only",
+      "model": "Seasonal-Naive-4",
+      "prediction_mae": 70.99772727272727,
+      "prediction_r2": 0.0041510009344598,
+      "prediction_wmape": 0.7931968413301622,
+      "training_mode": "classical"
+    }
+  },
+  "price_role": "fixed per-SKU mean test-window listed price inside the simulator response",
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "simulator_config": {
+    "alpha": 0.35,
+    "beta": 1.0,
+    "click_intercept": -4.0,
+    "complement_fraction": 0.3,
+    "epsilon": 0.1,
+    "gamma0": 0.5,
+    "item_base_logmean": 3.6032697701768943,
+    "item_base_logsd": 1.1942824971614399,
+    "lambda_u": 0.5,
+    "latent_dim": 16,
+    "master_seed": 12345,
+    "n_categories": 20,
+    "n_mc": 4000,
+    "n_user_segments": 5,
+    "oracle_max_slates": 200000,
+    "price_logmean": 3.3872518444290876,
+    "price_logsd": 0.8722292873536105,
+    "response_temperature": 1.0,
+    "reward_regime": "gmv",
+    "rho_pos": 0.7,
+    "sigma_d": 0.3,
+    "sigma_log": 0.5,
+    "tau_buy": 1.0,
+    "temperature": 1.0,
+    "w_cat_sd": 0.5
+  },
+  "test_weeks": [
+    "2018-03-05",
+    "2018-03-12",
+    "2018-03-19",
+    "2018-03-26",
+    "2018-04-02",
+    "2018-04-09",
+    "2018-04-16",
+    "2018-04-23",
+    "2018-04-30",
+    "2018-05-07",
+    "2018-05-14",
+    "2018-05-21",
+    "2018-05-28",
+    "2018-06-04",
+    "2018-06-11",
+    "2018-06-18",
+    "2018-06-25",
+    "2018-07-02",
+    "2018-07-09",
+    "2018-07-16",
+    "2018-07-23",
+    "2018-07-30",
+    "2018-08-06",
+    "2018-08-13",
+    "2018-08-20",
+    "2018-08-27",
+    "2018-09-03",
+    "2018-09-10",
+    "2018-09-17",
+    "2018-09-24"
+  ],
+  "users_per_week_per_seed": 20
+}
