@@ -134,6 +134,161 @@ def _estimate_from_scores(
     )
 
 
+def importance_weights_from_probabilities(
+    behavior_probability,
+    target_probability,
+) -> np.ndarray:
+    behavior = np.asarray(
+        behavior_probability,
+        dtype=float,
+    )
+    target = np.asarray(
+        target_probability,
+        dtype=float,
+    )
+    if (
+        behavior.ndim != 1
+        or target.shape != behavior.shape
+        or behavior.size == 0
+    ):
+        raise ValueError(
+            "behavior and target probabilities must be "
+            "non-empty one-dimensional arrays of equal length"
+        )
+    if (
+        not np.isfinite(behavior).all()
+        or (behavior <= 0.0).any()
+        or (behavior > 1.0).any()
+    ):
+        raise ValueError(
+            "behavior probabilities must be finite and in (0, 1]"
+        )
+    if (
+        not np.isfinite(target).all()
+        or (target < 0.0).any()
+        or (target > 1.0).any()
+    ):
+        raise ValueError(
+            "target probabilities must be finite and in [0, 1]"
+        )
+    weights = target / behavior
+    if not np.isfinite(weights).all():
+        raise ValueError(
+            "importance weights must be finite"
+        )
+    return weights
+
+
+def _array_rewards(
+    rewards,
+    expected_shape,
+) -> np.ndarray:
+    values = np.asarray(rewards, dtype=float)
+    if (
+        values.shape != expected_shape
+        or not np.isfinite(values).all()
+    ):
+        raise ValueError(
+            "rewards must be finite and match probability shape"
+        )
+    return values
+
+
+def ips_from_arrays(
+    rewards,
+    behavior_probability,
+    target_probability,
+) -> OPEEstimate:
+    weights = importance_weights_from_probabilities(
+        behavior_probability,
+        target_probability,
+    )
+    reward_values = _array_rewards(
+        rewards,
+        weights.shape,
+    )
+    return _estimate_from_scores(
+        weights * reward_values,
+        weights,
+    )
+
+
+def snips_from_arrays(
+    rewards,
+    behavior_probability,
+    target_probability,
+) -> OPEEstimate:
+    weights = importance_weights_from_probabilities(
+        behavior_probability,
+        target_probability,
+    )
+    weight_sum = float(weights.sum())
+    if weight_sum <= 0.0:
+        raise ValueError(
+            "SNIPS is undefined when all target weights are zero"
+        )
+    reward_values = _array_rewards(
+        rewards,
+        weights.shape,
+    )
+    point = float(
+        np.sum(weights * reward_values) / weight_sum
+    )
+    influence = (
+        weights
+        * (reward_values - point)
+        / float(weights.mean())
+    )
+    return _estimate_from_scores(
+        point + influence,
+        weights,
+        value=point,
+    )
+
+
+def dr_from_arrays(
+    rewards,
+    behavior_probability,
+    target_probability,
+    q_logged,
+    q_target,
+) -> OPEEstimate:
+    weights = importance_weights_from_probabilities(
+        behavior_probability,
+        target_probability,
+    )
+    reward_values = _array_rewards(
+        rewards,
+        weights.shape,
+    )
+    logged_predictions = np.asarray(
+        q_logged,
+        dtype=float,
+    )
+    target_predictions = np.asarray(
+        q_target,
+        dtype=float,
+    )
+    if (
+        logged_predictions.shape != weights.shape
+        or target_predictions.shape != weights.shape
+        or not np.isfinite(logged_predictions).all()
+        or not np.isfinite(target_predictions).all()
+    ):
+        raise ValueError(
+            "DR predictions must be finite and match probability shape"
+        )
+    scores = (
+        target_predictions
+        + weights
+        * (reward_values - logged_predictions)
+    )
+    return _estimate_from_scores(
+        scores,
+        weights,
+    )
+
+
 def ips(
     records,
     target_policy,

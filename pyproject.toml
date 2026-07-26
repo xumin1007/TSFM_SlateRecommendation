@@ -6,6 +6,11 @@ dependencies = ["numpy>=1.26", "scipy>=1.11"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+experiment = [
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "statsmodels>=0.14",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

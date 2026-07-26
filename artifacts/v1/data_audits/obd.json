@@ -1,0 +1,119 @@
+{
+  "archive": {
+    "bytes": 412931917,
+    "path": "data/raw/obd/open_bandit_dataset.zip",
+    "sha256": "e8ec18196582a5937381a1776382ca940689b90a18d2dcd1fb635be6df614d78"
+  },
+  "campaigns": [
+    {
+      "behavior_action_max": 79,
+      "behavior_action_min": 0,
+      "behavior_path": "data/raw/obd/open_bandit_dataset/bts/all/all.csv",
+      "behavior_rows": 12357200,
+      "campaign": "all",
+      "n_actions": 80,
+      "parsed_columns": [
+        "item_id",
+        "position",
+        "click",
+        "propensity_score"
+      ],
+      "positions": [
+        1,
+        2,
+        3
+      ],
+      "raw_column_count": 90,
+      "reference_path": "data/raw/obd/open_bandit_dataset/random/all/all.csv",
+      "reference_rows": 1374327,
+      "reference_standard_error": 5.0156074222759915e-05,
+      "reference_value": 0.0034693344451502445,
+      "target_probability": 0.0125,
+      "user_feature_columns": [
+        "user_feature_0",
+        "user_feature_1",
+        "user_feature_2",
+        "user_feature_3"
+      ],
+      "user_item_affinity_count": 80
+    },
+    {
+      "behavior_action_max": 33,
+      "behavior_action_min": 0,
+      "behavior_path": "data/raw/obd/open_bandit_dataset/bts/men/men.csv",
+      "behavior_rows": 4077727,
+      "campaign": "men",
+      "n_actions": 34,
+      "parsed_columns": [
+        "item_id",
+        "position",
+        "click",
+        "propensity_score"
+      ],
+      "positions": [
+        1,
+        2,
+        3
+      ],
+      "raw_column_count": 44,
+      "reference_path": "data/raw/obd/open_bandit_dataset/random/men/men.csv",
+      "reference_rows": 452949,
+      "reference_standard_error": 0.00010608968954924399,
+      "reference_value": 0.005124197205424894,
+      "target_probability": 0.0294117647058823,
+      "user_feature_columns": [
+        "user_feature_0",
+        "user_feature_1",
+        "user_feature_2",
+        "user_feature_3"
+      ],
+      "user_item_affinity_count": 34
+    },
+    {
+      "behavior_action_max": 45,
+      "behavior_action_min": 0,
+      "behavior_path": "data/raw/obd/open_bandit_dataset/bts/women/women.csv",
+      "behavior_rows": 7765497,
+      "campaign": "women",
+      "n_actions": 46,
+      "parsed_columns": [
+        "item_id",
+        "position",
+        "click",
+        "propensity_score"
+      ],
+      "positions": [
+        1,
+        2,
+        3
+      ],
+      "raw_column_count": 56,
+      "reference_path": "data/raw/obd/open_bandit_dataset/random/women/women.csv",
+      "reference_rows": 864585,
+      "reference_standard_error": 7.444707942226789e-05,
+      "reference_value": 0.004815026862598819,
+      "target_probability": 0.0217391304347826,
+      "user_feature_columns": [
+        "user_feature_0",
+        "user_feature_1",
+        "user_feature_2",
+        "user_feature_3"
+      ],
+      "user_item_affinity_count": 46
+    }
+  ],
+  "config": {
+    "confidence_level": 0.95,
+    "n_folds": 5,
+    "random_seed": 12345,
+    "repetitions": 100,
+    "ridge_penalty": 1e-06,
+    "sample_size": 50000
+  },
+  "dataset": "Open Bandit Dataset",
+  "evidence_boundary": "one-step scalar OPE calibration; not ordered-slate validation",
+  "license": "CC BY 4.0",
+  "retrieved_on": "2026-07-26",
+  "source_url": "https://research.zozo.com/data_release/open_bandit_dataset.zip",
+  "version": "08/18/2020 Open Bandit Dataset 1.0"
+}

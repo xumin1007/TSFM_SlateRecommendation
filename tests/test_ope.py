@@ -7,9 +7,12 @@ from slatesim.config import SimConfig
 from slatesim.environment import Environment
 from slatesim.ope import (
     cross_fitted_dr,
+    dr_from_arrays,
     dr_from_predictions,
     importance_weights,
+    ips_from_arrays,
     ips,
+    snips_from_arrays,
     snips,
 )
 from slatesim.policies import (
@@ -137,3 +140,50 @@ def test_invalid_logging_propensity_fails_explicitly():
                 environment.K,
             ),
         )
+
+
+def test_array_estimators_share_the_scalar_formulas():
+    rewards = np.asarray([0.0, 1.0, 1.0])
+    behavior_probability = np.asarray(
+        [0.5, 0.25, 0.5]
+    )
+    target_probability = np.asarray(
+        [0.25, 0.5, 0.5]
+    )
+    q_logged = np.asarray([0.2, 0.4, 0.7])
+    q_target = np.asarray([0.3, 0.5, 0.8])
+    weights = target_probability / behavior_probability
+
+    ips_estimate = ips_from_arrays(
+        rewards,
+        behavior_probability,
+        target_probability,
+    )
+    snips_estimate = snips_from_arrays(
+        rewards,
+        behavior_probability,
+        target_probability,
+    )
+    dr_estimate = dr_from_arrays(
+        rewards,
+        behavior_probability,
+        target_probability,
+        q_logged,
+        q_target,
+    )
+
+    assert np.isclose(
+        ips_estimate.value,
+        np.mean(weights * rewards),
+    )
+    assert np.isclose(
+        snips_estimate.value,
+        np.sum(weights * rewards) / np.sum(weights),
+    )
+    assert np.isclose(
+        dr_estimate.value,
+        np.mean(
+            q_target
+            + weights * (rewards - q_logged)
+        ),
+    )

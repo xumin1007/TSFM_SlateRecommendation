@@ -24,3 +24,6 @@ dist/
 *.out
 *.synctex.gz
 References/
+
+# Downloaded experiment inputs
+/data/raw/
