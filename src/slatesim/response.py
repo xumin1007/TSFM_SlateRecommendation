@@ -15,13 +15,28 @@ def slate_utilities(
     K,
     alpha,
     beta,
+    intercept=0.0,
+    temperature=1.0,
 ):
     """Return item utility before examination is applied."""
+    if temperature <= 0.0:
+        raise ValueError(
+            "response temperature must be positive"
+        )
     slate = np.asarray(slate)
     return (
-        alpha * log_demand[slate]
-        + beta * pref_row[slate]
-        + slate_gamma(world, slate, gamma0, K)
+        (
+            alpha * log_demand[slate]
+            + beta * pref_row[slate]
+            + slate_gamma(
+                world,
+                slate,
+                gamma0,
+                K,
+            )
+            + intercept
+        )
+        / temperature
     )
 
 
@@ -31,6 +46,49 @@ def _buy_probability_given_click(world, slate, utilities, config):
         utilities
         - config.lambda_u * np.log(prices)
         - config.tau_buy
+    )
+
+
+def response_probabilities(
+    world,
+    slate,
+    log_demand,
+    pref_row,
+    e,
+    config,
+    gamma0,
+):
+    slate = np.asarray(slate)
+    utilities = slate_utilities(
+        world,
+        slate,
+        log_demand,
+        pref_row,
+        gamma0,
+        len(slate),
+        config.alpha,
+        config.beta,
+        config.click_intercept,
+        config.response_temperature,
+    )
+    attraction_probability = expit(utilities)
+    click_probability = (
+        np.asarray(e) * attraction_probability
+    )
+    buy_given_click = _buy_probability_given_click(
+        world,
+        slate,
+        utilities,
+        config,
+    )
+    purchase_probability = (
+        click_probability * buy_given_click
+    )
+    return (
+        click_probability,
+        purchase_probability,
+        attraction_probability,
+        buy_given_click,
     )
 
 
@@ -46,29 +104,23 @@ def expected_reward(
 ):
     """Return q(S, x), the conditional mean reward without outcome noise."""
     slate = np.asarray(slate)
-    utilities = slate_utilities(
+    (
+        click_probability,
+        purchase_probability,
+        _,
+        _,
+    ) = response_probabilities(
         world,
         slate,
         log_demand,
         pref_row,
+        e,
+        config,
         gamma0,
-        len(slate),
-        config.alpha,
-        config.beta,
     )
-    click_probability = np.asarray(e) * expit(utilities)
     if regime == "click":
         return float(click_probability.sum())
     if regime == "gmv":
-        purchase_probability = (
-            click_probability
-            * _buy_probability_given_click(
-                world,
-                slate,
-                utilities,
-                config,
-            )
-        )
         return float(
             (
                 world.prices[slate]
@@ -90,31 +142,28 @@ def sample_outcomes(
 ):
     """Sample examination, clicks, and purchases for an ordered slate."""
     slate = np.asarray(slate)
-    utilities = slate_utilities(
+    (
+        click_probability,
+        _,
+        _,
+        buy_given_click,
+    ) = response_probabilities(
         world,
         slate,
         log_demand,
         pref_row,
+        e,
+        config,
         gamma0,
-        len(slate),
-        config.alpha,
-        config.beta,
     )
-    examined = rng.random(len(slate)) < np.asarray(e)
     clicked = (
-        examined
-        & (rng.random(len(slate)) < expit(utilities))
+        rng.random(len(slate)) < click_probability
     )
     purchased = (
         clicked
         & (
             rng.random(len(slate))
-            < _buy_probability_given_click(
-                world,
-                slate,
-                utilities,
-                config,
-            )
+            < buy_given_click
         )
     )
     return clicked.astype(int), purchased.astype(int)

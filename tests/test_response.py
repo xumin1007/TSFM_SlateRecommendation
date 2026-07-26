@@ -33,6 +33,29 @@ def test_utilities_have_no_position_intercept():
     assert np.allclose(utilities, 0.0)
 
 
+def test_utilities_apply_global_intercept_and_temperature():
+    config = SimConfig()
+    world = generate_world(
+        config,
+        n_items=20,
+        n_users=4,
+    )
+    utilities = slate_utilities(
+        world,
+        np.array([0, 1, 2]),
+        log_demand=np.zeros(20),
+        pref_row=np.zeros(20),
+        gamma0=0.0,
+        K=3,
+        alpha=0.0,
+        beta=0.0,
+        intercept=-2.0,
+        temperature=2.0,
+    )
+
+    assert np.allclose(utilities, -1.0)
+
+
 def test_expected_click_reward_is_additive_without_interactions():
     config = SimConfig()
     world = generate_world(config, n_items=80, n_users=5)

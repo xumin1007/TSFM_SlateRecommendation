@@ -21,3 +21,23 @@ def test_world_reproducible():
     w1 = generate_world(c, 30, 10); w2 = generate_world(c, 30, 10)
     assert np.allclose(w1.item_factors, w2.item_factors)
     assert np.array_equal(w1.item_category, w2.item_category)
+
+
+def test_world_uses_configured_log_scales():
+    config = SimConfig(
+        item_base_logmean=3.0,
+        item_base_logsd=0.0,
+        price_logmean=4.0,
+        price_logsd=0.0,
+    )
+
+    world = generate_world(config, 30, 10)
+
+    assert np.allclose(
+        world.item_base_demand,
+        3.0,
+    )
+    assert np.allclose(
+        world.prices,
+        np.exp(4.0),
+    )

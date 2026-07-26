@@ -11,6 +11,8 @@ class SimConfig:
     n_user_segments: int = 5
     alpha: float = 1.0
     beta: float = 1.0
+    click_intercept: float = 0.0
+    response_temperature: float = 1.0
     rho_pos: float = 0.7
     gamma0: float = 0.5
     lambda_u: float = 0.5
@@ -19,6 +21,8 @@ class SimConfig:
     sigma_log: float = 0.5
     epsilon: float = 0.1
     temperature: float = 1.0
+    item_base_logmean: float = 0.0
+    item_base_logsd: float = 1.0
     price_logmean: float = 0.0
     price_logsd: float = 0.5
     w_cat_sd: float = 0.5

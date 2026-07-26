@@ -78,8 +78,13 @@ class TopKByScore:
         self.K = K
 
     def sample(self, context, rng=None):
+        scores = (
+            context.scores
+            if context.policy_scores is None
+            else context.policy_scores
+        )
         local_order = np.argsort(
-            -context.scores,
+            -scores,
             kind="stable",
         )[:self.K]
         return context.R[local_order]

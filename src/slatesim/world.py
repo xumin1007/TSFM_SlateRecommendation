@@ -21,7 +21,11 @@ def generate_world(config: SimConfig, n_items: int, n_users: int) -> World:
     d, C, Z = config.latent_dim, config.n_categories, config.n_user_segments
     item_category = rng.integers(0, C, size=n_items)
     item_factors = rng.standard_normal((n_items, d))
-    item_base_demand = rng.standard_normal(n_items)
+    item_base_demand = (
+        config.item_base_logmean
+        + rng.standard_normal(n_items)
+        * config.item_base_logsd
+    )
     prices = rng.lognormal(config.price_logmean, config.price_logsd, size=n_items)
     user_segment = rng.integers(0, Z, size=n_users)
     user_factors = rng.standard_normal((n_users, d))

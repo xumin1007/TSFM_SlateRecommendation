@@ -93,3 +93,20 @@ def test_topk_policy_is_deterministic_with_point_mass_probability():
     assert np.array_equal(selected_once, selected_twice)
     assert policy.log_probability(selected_once, context) == 0.0
     assert policy.log_probability(unselected, context) == -np.inf
+
+
+def test_topk_prefers_policy_scores_when_present():
+    from dataclasses import replace
+
+    context, _ = make_context(M=10)
+    context = replace(
+        context,
+        policy_scores=np.arange(10, dtype=float),
+    )
+
+    chosen = TopKByScore(K=3).sample(context)
+
+    assert np.array_equal(
+        chosen,
+        context.R[[9, 8, 7]],
+    )
