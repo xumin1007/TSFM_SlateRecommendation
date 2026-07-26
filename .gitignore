@@ -1,0 +1,25 @@
+# OS / editor noise
+.DS_Store
+
+# Python caches / build
+.pytest_cache/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# Claude Code local config
+.claude/
+
+# Reference papers (third-party; kept locally, not distributed)
+/A Bitter Lesson for Retail Demand Forecasting.pdf
+/Bitter_Lesson_2026_05.pdf
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
