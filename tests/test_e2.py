@@ -52,7 +52,9 @@ def test_policy_prediction_changes_do_not_change_truth_context():
         M=20,
         rng=np.random.default_rng(4),
         demand=panel.demand[0],
-        prediction=np.ones(200),
+        prediction=np.ones(
+            world.item_base_demand.size
+        ),
     )
     high = build_context_from_state(
         world,
@@ -60,7 +62,9 @@ def test_policy_prediction_changes_do_not_change_truth_context():
         M=20,
         rng=np.random.default_rng(4),
         demand=panel.demand[0],
-        prediction=np.arange(200),
+        prediction=np.arange(
+            world.item_base_demand.size
+        ),
     )
 
     assert np.array_equal(low.R, high.R)

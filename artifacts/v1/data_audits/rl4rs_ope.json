@@ -1,0 +1,50 @@
+{
+  "capped_weight_sensitivity": {
+    "caps": [
+      10.0,
+      100.0
+    ],
+    "path": "artifacts/v1/diagnostics/rl4rs_capped_ope_sensitivity.csv",
+    "primary_analysis": false
+  },
+  "deterministic_recommendations": {
+    "exact_logged_matches": 0,
+    "ope_interpretation": "recommendation/replay diagnostic only; not assigned IPS estimates",
+    "path": "artifacts/v1/diagnostics/rl4rs_deterministic_recommendations.csv",
+    "rows": 40
+  },
+  "evidence_boundary": "checkpoint-reconstructed propensities are not known randomized assignment probabilities",
+  "experiment": "RL4RS full-slate OPE",
+  "forecast_model_selected_on_validation": "RandomForest-AR",
+  "forecast_validation_exposure_weighted_mae": 0.0396868478354194,
+  "gate": {
+    "minimum_ess": 400.0,
+    "minimum_ess_fraction": 0.01
+  },
+  "identified_policy_temperature_pairs": [
+    {
+      "policy": "Logging-mu-null",
+      "temperature": NaN
+    }
+  ],
+  "interaction_fit": {
+    "coefficient_bound": [
+      -5.0,
+      5.0
+    ],
+    "interaction_strength": 1.0904630144176823,
+    "item_observations": 1800000,
+    "mean_pair_similarity": 0.016335883090154033,
+    "probability_scale_coefficient": 0.20977656233285233,
+    "raw_logit_coefficient": 1.0904630144176823,
+    "training_rows": 200000
+  },
+  "joint_behavior_log_probability": {
+    "maximum": -25.9085516027368,
+    "median": -36.79955876850595,
+    "minimum": -51.326825770112706
+  },
+  "official_propensity_definition": "product of nine checkpoint-reconstructed, official layer-slice-normalized conditional probabilities; no newly trained propensity model",
+  "test_rows": 106430,
+  "test_start_period": 104
+}

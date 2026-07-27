@@ -12,13 +12,15 @@ def test_committed_v1_artifacts_pass_cross_table_validation():
 
     assert result["passed"] is True
     assert result["table_rows"] == {
-        "table1": 8,
-        "table2": 480,
-        "table3": 18,
-        "table4": 9,
+        "table1": 2,
+        "table2": 7,
+        "table3": 30,
+        "table4": 288,
+        "table5": 18,
+        "table6": 9,
     }
     assert result["expected_negative_results"] == {
+        "rl4rs_new_policies_identified": False,
         "obd_all_campaign_coverage_gate": False,
         "obd_women_campaign_coverage_gate": False,
-        "bridge_rank_stable_across_sensitivity_grid": False,
     }

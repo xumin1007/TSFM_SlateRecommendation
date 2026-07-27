@@ -1,0 +1,168 @@
+\subsection{Final local-policy improvement and OPE protocol}
+\label{sec:local-ope}
+
+\subsubsection{Estimand and local policy families}
+
+We estimate incremental value relative to the deployed logger,
+\begin{equation}
+  \Delta(\pi,\mu)=V(\pi)-V(\mu),
+  \label{eq:delta-estimand}
+\end{equation}
+rather than two unrelated absolute policy values.
+
+The primary real-log path is the whole-slate mixture
+\begin{equation}
+  \pi_{\alpha}^{\mathrm{slate}}(S\mid x)
+  =(1-\alpha)\mu(S\mid x)+\alpha\nu(S\mid x),
+  \qquad \alpha\in[0,1].
+  \label{eq:slate-local-mixture}
+\end{equation}
+It has a direct deployment interpretation: an \(\alpha\) share of traffic is
+assigned to endpoint policy \(\nu\), while the remainder follows \(\mu\).
+
+As a sensitivity analysis, the step-mixture path blends the two conditional
+distributions at each slate position.  Its joint probability is the product
+of the resulting legal, history-conditional action probabilities.
+
+In the enumerated simulator, we additionally study the LPI-style tilt
+\begin{equation}
+  \pi_{\beta}(S\mid x)
+  \propto
+  \mu(S\mid x)
+  \exp\left\{
+    \frac{\widehat A_{\mu}(x,S)}
+         {\beta\widehat\sigma_{\mu}(x)}
+  \right\}.
+  \label{eq:lpi-tilt}
+\end{equation}
+Larger \(\beta\) gives a more local policy.
+
+Equation~\eqref{eq:lpi-tilt} is motivated by the KL-penalized policy-learning
+objective of \citet{liang2022lpi}.  That objective constructs candidates; it
+is not an OPE estimator and does not by itself establish causal uplift.
+
+\subsubsection{Hájek/SNIPS, IPS, and delta DR}
+
+For logged observations
+\((x_t,S_t,Y_t,\mu_t)_{t=1}^n\), let
+\[
+  w_t=\frac{\pi(S_t\mid x_t)}{\mu(S_t\mid x_t)}.
+\]
+
+The primary real-log estimator is
+\begin{equation}
+  \widehat\Delta_{\mathrm{H}}
+  =
+  \frac{\sum_{t=1}^{n}w_tY_t}
+       {\sum_{t=1}^{n}w_t}
+  -
+  \frac{1}{n}\sum_{t=1}^{n}Y_t.
+  \label{eq:delta-hajek}
+\end{equation}
+
+The first term is the Hájek ratio form: it normalizes the weighted reward
+total by the estimated target-policy mass.  In bandit terminology it is
+self-normalized IPS (SNIPS).  We write ``Hájek/SNIPS'' once and use
+``SNIPS'' thereafter \citep{hajek1971,khan2023adaptive,kuzborskij2021sn}.
+
+The unnormalized companion estimator is
+\begin{equation}
+  \widehat\Delta_{\mathrm{IPS}}
+  =
+  \frac{1}{n}\sum_{t=1}^{n}(w_t-1)Y_t.
+  \label{eq:delta-ips}
+\end{equation}
+It is unbiased under correct propensities, support, and finite moments, but
+is sensitive to extreme weights and violations of \(\E_{\mu}[w]=1\).
+These are fundamental OPE difficulties, not merely numerical defects
+\citep{wang2017ope}.
+
+Let \(\widehat q^{(-f)}(x,S)\) be trained outside observation \(t\)'s fold or
+strictly before its evaluation period.  The delta DR estimator is
+\begin{align}
+  \widehat\Delta_{\mathrm{DR}}
+  =\frac{1}{n}\sum_{t=1}^{n}
+  \big[
+    &\widehat q_{\pi}^{(-f_t)}(x_t)
+    -\widehat q_{\mu}^{(-f_t)}(x_t) \nonumber\\
+    &+(w_t-1)
+      \{Y_t-\widehat q^{(-f_t)}(x_t,S_t)\}
+  \big].
+  \label{eq:delta-dr-final}
+\end{align}
+
+DR is consistent when either the propensity model or the reward model is
+correct under the usual regularity conditions \citep{dudik2011dr}.  It need
+not have lower finite-sample RMSE when the reward model is weak.
+
+Accordingly, SNIPS is the RL4RS primary estimator, IPS is a calibration
+companion, and DR is a prespecified robustness estimator only where
+\(\widehat q_\pi\) and \(\widehat q_\mu\) can be estimated without leakage.
+
+\subsubsection{Identification and diagnostic gates}
+
+Support is necessary but not sufficient.  If the true deployed propensity
+is unavailable, no combination of high ESS and small policy distance turns
+a reconstructed behavior model into known randomized assignment.
+
+For every target we report \(\bar w\), \(|\bar w-1|\), ESS/N, the nonzero
+weight share, the maximum weight, and the 99.9th weight percentile.  We also
+report
+\begin{equation}
+  B_w=|\bar w-1|\,\bar Y,
+  \label{eq:first-moment-budget}
+\end{equation}
+which expresses first-moment incompatibility on the reward scale.
+
+When both policies can be enumerated, KL, Jensen--Shannon (JS), and total
+variation (TV) are computed exactly.  Otherwise their self-normalized
+importance-ratio analogues are explicitly labeled empirical proxies.
+
+The frozen RL4RS diagnostic gate requires ESS/N \(\geq0.20\),
+\(|\bar w-1|\leq0.05\), maximum weight \(\leq100\), the 99.9th percentile
+\(\leq10\), JS \(\leq0.02\), and TV \(\leq0.10\).
+
+These thresholds define this experiment's screening region.  They are not
+identification assumptions, universal constants, or evidence of policy
+improvement.  Their usefulness is checked against simulator coverage.
+
+\subsubsection{Uncertainty, selection, and decision rule}
+
+The real-log estimand is paired at the request level.  Standard errors use
+active calendar day as the cluster and a Student-\(t\) critical value with
+\(G-1\) degrees of freedom, where \(G=20\).
+
+We also report a 2,000-replicate day-cluster bootstrap interval.  Both
+procedures retain temporal dependence within a day; neither removes bias
+from misspecified propensities.
+
+Policy learning, temperature selection, locality selection, and reward-model
+tuning must use pre-evaluation data.  If several final candidates remain,
+the paper either labels the comparison exploratory or applies simultaneous
+inference or a prespecified multiplicity correction.
+
+With known deployed propensities, a candidate is called an offline-supported
+improvement only if it passes the diagnostic gate and the adjusted lower
+confidence bound for \(\Delta_{\mathrm{SNIPS}}\) is positive.
+
+The DR estimate must be directionally consistent when its nuisance models
+pass their audits.  IPS disagreement is reported, not used to overrule a
+valid self-normalized estimate.
+
+With checkpoint-reconstructed propensities, the same calculation is called
+a local screening result.  It can nominate a candidate for randomized
+switchback or A/B testing, but it is not a causal deployment claim.
+
+\subsubsection{Estimator validation across evidence sources}
+
+RL4RS evaluates exposure-conditioned response prediction and local
+logged-slate screening.  The structural simulator supplies exact
+propensities and rollout truth for bias, RMSE, and interval coverage.
+
+OBD checks the same scalar IPS, SNIPS, and DR arithmetic under a public
+randomized bandit design.  It does not validate nine-item slate interference
+or the RL4RS checkpoint reconstruction.
+
+This separation follows the high-confidence policy-improvement principle
+that deployment should depend on a lower bound rather than a point estimate
+\citep{thomas2015hcpi,kuzborskij2021sn}.

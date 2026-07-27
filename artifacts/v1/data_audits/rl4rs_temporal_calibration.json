@@ -1,0 +1,57 @@
+{
+  "all_five_mechanisms_retained": {
+    "autoregression": true,
+    "category_common_shock": true,
+    "intermittent_demand": true,
+    "promotion_like_shock": true,
+    "seasonality": true
+  },
+  "calibration": {
+    "bin_seconds": 86400,
+    "category_innovation_sd": 0.16398696881807637,
+    "embedding_clusters": 20,
+    "fully_unobserved_calendar_periods": 30,
+    "inactive_probability": 0.085646748392062,
+    "item_base_logmean": -1.2741411605017996,
+    "item_base_logsd": 1.0228343709740944,
+    "item_innovation_sd": 0.35090652852717985,
+    "item_response_rate_logit_scale": {
+      "maximum": 0.8692880014480904,
+      "median": 0.4038966725043783,
+      "minimum": 0.002626494384736143
+    },
+    "median_lag1_log_response_correlation": 0.2693943762714916,
+    "median_seasonal_log_response_correlation": 0.450738027664993,
+    "n_items": 283,
+    "price_logmean": 3.492435105072102,
+    "price_logsd": 1.0213203276420426,
+    "promotion_evidence_boundary": "RL4RS has no verified promotion field; positive residual tail calibrates a synthetic shock only",
+    "promotion_like_log_uplift": 0.4749021412804035,
+    "promotion_like_probability": 0.10000343064942194,
+    "rho_category": 0.3775996506772791,
+    "rho_d": 0.2693943762714916,
+    "seasonal_amplitude_q25": 0.10679788326248366,
+    "seasonal_amplitude_q75": 0.2660534235055503,
+    "seasonal_period": 7,
+    "source": "RL4RS-Slate-SL pre-test panel",
+    "training_periods": 104,
+    "unobserved_item_period_fraction": 0.3819312313128568,
+    "zero_purchase_fraction": 0.085646748392062
+  },
+  "experiment": "RL4RS temporal calibration for structural DGP",
+  "temporal_demand_config": {
+    "burn_in": 20,
+    "category_innovation_sd": 0.16398696881807637,
+    "inactive_logit_sd": 0.75,
+    "inactive_probability": 0.085646748392062,
+    "item_innovation_sd": 0.35090652852717985,
+    "periods": 100,
+    "promotion_log_uplift": 0.4749021412804035,
+    "promotion_probability": 0.10000343064942194,
+    "rho_category": 0.3775996506772791,
+    "rho_d": 0.2693943762714916,
+    "seasonal_amplitude_max": 0.2660534235055503,
+    "seasonal_amplitude_min": 0.10679788326248366,
+    "seasonal_period": 7
+  }
+}

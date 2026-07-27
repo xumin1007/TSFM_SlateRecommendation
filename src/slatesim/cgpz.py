@@ -1277,7 +1277,7 @@ def run_classical_cgpz(
     import pandas as pd
 
     from .data_download import (
-        V1_DOWNLOADS,
+        ALL_DOWNLOADS,
         file_sha256,
     )
 
@@ -1410,10 +1410,10 @@ def run_classical_cgpz(
             "https://demandprediction.github.io/"
             "dataset.html"
         ),
-        "raw_source_url": V1_DOWNLOADS[
+        "raw_source_url": ALL_DOWNLOADS[
             "cgpz_raw"
         ].url,
-        "processed_source_url": V1_DOWNLOADS[
+        "processed_source_url": ALL_DOWNLOADS[
             "cgpz_processed"
         ].url,
         "license": (

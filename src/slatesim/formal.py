@@ -7,7 +7,6 @@ from pathlib import Path
 from .config import SimConfig, rng_for
 from .demand import (
     TemporalDemandConfig,
-    level2_demand_checks,
     simulate_temporal_demand,
     temporal_demand_summary,
 )
@@ -15,28 +14,25 @@ from .validation.level2 import run_response_calibration
 from .world import generate_world
 
 
-CGPZ_CALIBRATION_TARGETS = {
-    "item_mean_log_mean": 3.6032697701768943,
-    "item_mean_log_sd": 1.1942824971614399,
-    "item_mean_median": 37.292857142857144,
-    "item_mean_range": [
-        6.142857142857143,
-        901.6,
-    ],
-    "zero_fraction": 0.0,
+RL4RS_CALIBRATION_TARGETS = {
+    "source": "RL4RS-Slate-SL pre-test response panel",
+    "item_mean_log_mean": -1.2741411605017996,
+    "item_mean_log_sd": 1.0228343709740944,
+    "zero_fraction": 0.085646748392062,
     "median_lag1_autocorrelation": (
-        0.375204426350768
+        0.2693943762714916
     ),
-    "median_lag4_autocorrelation": (
-        0.1638415594942082
+    "median_seasonal_autocorrelation": (
+        0.450738027664993
     ),
-    "main_page_sales_ratio": (
-        2.2640876179115637
+    "promotion_like_uplift": (
+        1.607856822138431
     ),
-    "price_log_mean": 3.3872518444290876,
-    "price_log_sd": 0.8722292873536105,
-    "within_category_correlation": (
-        0.04765022967497648
+    "price_log_mean": 3.492435105072102,
+    "price_log_sd": 1.0213203276420426,
+    "seasonal_period": 7,
+    "unobserved_item_period_fraction": (
+        0.3819312313128568
     ),
 }
 
@@ -44,27 +40,27 @@ CGPZ_CALIBRATION_TARGETS = {
 def formal_sim_config(
     master_seed: int = 12345,
     alpha: float = 0.35,
-    response_temperature: float = 1.0,
+    response_temperature: float = 1.10,
     epsilon: float = 0.10,
 ) -> SimConfig:
     return SimConfig(
         item_base_logmean=(
-            CGPZ_CALIBRATION_TARGETS[
+            RL4RS_CALIBRATION_TARGETS[
                 "item_mean_log_mean"
             ]
         ),
         item_base_logsd=(
-            CGPZ_CALIBRATION_TARGETS[
+            RL4RS_CALIBRATION_TARGETS[
                 "item_mean_log_sd"
             ]
         ),
         price_logmean=(
-            CGPZ_CALIBRATION_TARGETS[
+            RL4RS_CALIBRATION_TARGETS[
                 "price_log_mean"
             ]
         ),
         price_logsd=(
-            CGPZ_CALIBRATION_TARGETS[
+            RL4RS_CALIBRATION_TARGETS[
                 "price_log_sd"
             ]
         ),
@@ -98,7 +94,7 @@ def build_formal_world_and_panel(
     )
     world = generate_world(
         config,
-        n_items=200,
+        n_items=283,
         n_users=1_000,
     )
     panel = simulate_temporal_demand(
@@ -120,9 +116,42 @@ def run_formal_calibration(
         panel,
         world,
     )
-    demand_checks = level2_demand_checks(
-        demand_summary
-    )
+    target = RL4RS_CALIBRATION_TARGETS
+    demand_checks = {
+        "item_scale_log_mean": abs(
+            demand_summary["item_mean_log_mean"]
+            - target["item_mean_log_mean"]
+        )
+        <= 0.75,
+        "item_scale_log_sd": abs(
+            demand_summary["item_mean_log_sd"]
+            - target["item_mean_log_sd"]
+        )
+        <= 0.75,
+        "zero_fraction": abs(
+            demand_summary["zero_fraction"]
+            - target["zero_fraction"]
+        )
+        <= 0.05,
+        "lag1_autocorrelation": abs(
+            demand_summary[
+                "median_lag1_autocorrelation"
+            ]
+            - target["median_lag1_autocorrelation"]
+        )
+        <= 0.25,
+        "promotion_like_uplift": abs(
+            demand_summary["promotion_uplift"]
+            - target["promotion_like_uplift"]
+        )
+        <= 0.50,
+        "category_common_correlation": (
+            demand_summary[
+                "within_category_correlation"
+            ]
+            >= 0.0
+        ),
+    }
     response = run_response_calibration(
         world,
         config,
@@ -133,8 +162,8 @@ def run_formal_calibration(
     audit = {
         "experiment": "V1 formal temporal DGP calibration",
         "created_on": "2026-07-26",
-        "cgpz_training_targets": (
-            CGPZ_CALIBRATION_TARGETS
+        "rl4rs_training_targets": (
+            RL4RS_CALIBRATION_TARGETS
         ),
         "simulator_config": asdict(config),
         "temporal_demand_config": asdict(
@@ -145,16 +174,20 @@ def run_formal_calibration(
         "response_calibration": response,
         "calibration_history": [
             {
-                "click_intercept": -2.8,
-                "overall_ctr": 0.3496110824133161,
+                "response_temperature": 1.0,
+                "attraction_saturation_fraction": (
+                    0.053366666666666666
+                ),
                 "passed": False,
                 "reason": (
-                    "exceeded frozen 25% per-slot "
-                    "CTR ceiling"
+                    "exceeded frozen 5% sigmoid "
+                    "saturation ceiling after RL4RS "
+                    "temporal recalibration"
                 ),
             },
             {
                 "click_intercept": -4.0,
+                "response_temperature": 1.10,
                 "overall_ctr": response[
                     "overall_ctr"
                 ],
@@ -166,8 +199,11 @@ def run_formal_calibration(
             and response["all_passed"]
         ),
         "evidence_boundary": (
-            "behavioral calibration against CGPZ "
-            "summaries; not a fitted real user model"
+            "temporal calibration against RL4RS "
+            "exposure-conditioned response summaries; "
+            "promotion is a synthetic residual-tail proxy; "
+            "the generic response model is not fit to "
+            "RL4RS's 54.3% logged feedback rate"
         ),
     }
     output_path = Path(output_path)

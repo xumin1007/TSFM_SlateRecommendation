@@ -1,0 +1,842 @@
+                                             SimGym: A Framework for A/B Test Simulation in
+                                             E-Commerce with Traffic-Grounded VLM Agents
+
+
+                                               Han Li, Vibhor Malik, Zahra Zanjani Foumani, Alberto Castelo∗, Shuang Xie, Ailin Fan,
+                                                  Keat Yang Koay, Yuanzheng Zhu, Meysam Feghhi, Ronie Uliana, Zhaoyu Zhang,
+                                             Angelo Ocana Martins, Mingyu Zhao, Francis Pelland, Jonathan Faerman, Nikolas LeBlanc,
+                                                          Aaron Glazer, Andrew McNamara, Zhong Wu, Lingyun Wang†
+
+
+
+
+arXiv:2605.19219v1 [cs.AI] 19 May 2026
+                                                                                     Shopify
+                                                                           Bellevue, Washington, USA
+
+
+
+                                                                                             Abstract
+                                                     A/B testing remains the gold standard for evaluating modifications to e-commerce
+                                                     storefronts, yet it diverts traffic, requires weeks to reach statistical significance,
+                                                     and risks degrading user experience. We present SimGym, a framework for
+                                                     simulating A/B tests on e-commerce storefronts using vision-language model
+                                                     (VLM) agents operating in a live browser. The framework comprises three key
+                                                     components: (a) a traffic-grounded persona generation pipeline that derives per-
+                                                     shop buyer archetypes and intents from production clickstream data; (b) a live-
+                                                     browser agent architecture that combines multimodal perception over visual and
+                                                     browser-structured observations with episodic memory and guardrails to conduct
+                                                     coherent shopping sessions across control and treatment storefronts; and (c) an
+                                                     evaluation protocol that compares simulated outcome shifts with observed shifts
+                                                     in real buyer behavior. We validate SimGym on A/B tests of visually driven UI
+                                                     theme changes from a major e-commerce platform across diverse storefronts and
+                                                     product categories. Empirical results show that SimGym agents achieve strong
+                                                     agreement with observed outcome shifts, attaining 77% directional alignment with
+                                                     add-to-cart shifts observed across interface variants in real-buyer traffic. It reduces
+                                                     experimental cycles from weeks to under an hour, enabling rapid experimentation
+                                                     without exposing real buyers to candidate variants.
+
+
+                                         1     Introduction
+                                         A/B testing remains the gold standard for evaluating modifications in e-commerce storefronts,
+                                         including UI and theme changes, while enabling data-driven decisions that directly affect conversion
+                                         rates and revenue. However, traditional A/B testing often incurs substantial costs. Diverting traffic to
+                                         experimental variants exposes real users to potentially suboptimal experiences, achieving statistical
+                                         significance often requires weeks of data collection, and unsuccessful treatments can degrade customer
+                                         experience before they are detected and rolled back. These limitations make merchants more risk-
+                                         averse in practice: instead of testing bold redesigns with potentially large effects on conversion,
+                                         merchants often favor incremental, low-risk changes, which constrain innovation and hinder business
+                                         growth.
+                                         Solving the aforementioned challenges motivates a natural question: can synthetic buyers be used to
+                                         pre-test interface modifications before those variants are exposed to real customers? Recent advances
+                                         in large language model (LLM)-based and vision-language model (VLM)-based agents make this
+                                         possibility increasingly realistic. Recent work has shown that such agents can navigate complex online
+                                             ∗ Corresponding Author: alberto.castelo@shopify.com
+                                             † Corresponding Author:lingyun.wang@shopify.com
+
+
+
+
+                                         Preprint.
+                               Figure 1: SimGym framework overview.
+
+
+
+interfaces and execute multi-step tasks across diverse browser environments Zhou et al. [2023], Deng
+et al. [2023], Chezelles et al. [2024], Pan et al. [2024]. In parallel, persona and profile-conditioned
+agents have begun to exhibit more realistic patterns of user behavior Park et al. [2023], Wang et al.
+[2023], Zhang et al. [2024]. VLMs further strengthen this trend by enabling agents to reason over
+rendered webpages rather than relying solely on textual page structure, thereby narrowing the gap
+between agent perception and the visual experience of real shoppers. In e-commerce and design-
+evaluation settings, systems such as PAARS Mansour et al. [2025], Shop-R1 Zhang et al. [2025b], and
+Customer-R1 Wang et al. [2025d] suggest that agent behavior can be aligned with historical customer
+data, while AgentA/B Wang et al. [2025a], UXAgent Lu et al. [2025], and SimAB Rieder et al. [2026]
+take further steps toward synthetic experimentation and usability testing using persona-conditioned
+LLM agents.
+Despite these advances, existing work remains limited in two important respects. First, prior research
+has yet to establish an end-to-end framework for synthetic A/B testing in real e-commerce settings.
+Such a framework must comprise three key components: (a) a persona generation pipeline that
+grounds synthetic buyers in observed traffic and persona distributions, ensuring that the simulated
+population reflects the heterogeneity of real users; (b) a stable browser-based interaction environment
+in which agent behavior can be evaluated under the same live interface conditions encountered by
+actual customers; and (c) a reliable evaluation module for validating simulated outcomes under
+interface interventions. Although prior studies have addressed these components only in isolation
+Mansour et al. [2025], Zhou et al. [2023], Chezelles et al. [2024], Wang et al. [2025a], Lu et al. [2025],
+Rieder et al. [2026], Wang et al. [2025d], they have not integrated them into a unified framework.
+Consequently, the field still lacks a rigorous basis for conducting synthetic A/B testing on real
+e-commerce use cases.
+Second, the practical utility of the end-to-end simulation workflow depends on how well synthetic
+agents can predict real user responses to interface changes. However, prior work has not demon-
+strated such predictive validity in heterogeneous real e-commerce settings. Specifically, existing
+approaches primarily focus on standardized offline benchmarks such as WebShop Yao et al. [2022]
+and ShoppingBench Wang et al. [2025b], behavioral-similarity analyses on clickstream traces Sun
+et al. [2025], Wang et al. [2025d], static-screenshot A/B simulation without live-browser interaction
+or magnitude validation Rieder et al. [2026], or live-browser usability simulation without validation
+against measured human intervention effects Lu et al. [2025]. Consequently, none of these approaches
+thoroughly evaluate whether simulated outcomes align with the observed shifts under real per-shop
+A/B interventions, leaving a critical gap: an agent could behave reasonably at the level of navigation
+yet still fail to predict actual conversion shifts, thereby offering limited value for pre-testing decisions
+in real e-commerce applications.
+In this paper, we present SimGym, a framework for A/B test simulation in which VLM-powered
+browser agents, grounded in a merchant’s observed customer distribution, autonomously browse two
+variants of the same online storefront. Unlike prior offline simulation approaches that operate on static
+datasets Wang et al. [2025b], Zhang et al. [2025b], SimGym agents interact with live storefronts
+in a full browser environment, requiring real-time multimodal perception, memory management,
+and action execution. By aggregating agent behaviors and decision traces, SimGym produces
+comparative metrics that quantify how interface changes, such as visually driven theme changes,
+affect add-to-cart (A2C) performance. Figure 1 illustrates the end-to-end framework. We summarize
+our contributions as follows:
+
+
+                                                     2
+• We present an end-to-end framework, SimGym, for synthetic A/B test simulation and evaluation
+  with VLM-powered browser agents. The framework is fully modular, with components that can be
+  independently customized, replaced, or extended.
+• We introduce a novel technical realization of SimGym, combining a traffic-grounded synthetic-
+  buyer construction pipeline with a multimodal live-browser agent architecture. The pipeline
+  transforms production clickstreams into shop-specific buyer archetypes and shopping intents, while
+  the agent architecture integrates visual observations, textual webpage representations, episodic
+  memory, and execution guardrails to support coherent, persona-grounded shopping behavior across
+  diverse real-world storefronts.
+• We validate the framework on real-world, visually driven theme-change use cases from a production
+  e-commerce platform by comparing simulated predictions against observed human behavioral
+  outcomes. Empirical evaluation demonstrates strong directional alignment and correlation between
+  simulated and observed outcome shifts across diverse storefronts and product categories.
+
+2     SimGym Framework
+As shown in Figure 1, the SimGym framework consists of three key components: (a) a traffic-
+grounded persona generation pipeline (Section 2.1); (b) a multimodal live-browser agent architecture
+(Section 2.2); and (c) an evaluation protocol (Section 2.3). SimGym is fully modular, and each
+component can be independently customized or extended.
+
+2.1   Persona Generation
+
+The persona generation pipeline derives a population of synthetic shoppers from merchant-specific
+clickstream traces through a six-stage process. Each synthetic shopper is represented by a buyer
+persona, which we define as the pairing of a buyer archetype (a multi-dimensional behavioral
+and values profile) with a buyer intent (a sampled product target paired with a purchase-decision
+guide). Rather than relying on hand-crafted personas or generic shopper archetypes, the pipeline
+infers shopper heterogeneity from observed session and buyer-level behavior. At a high level, this
+process comprises: (a) clustering sessions to identify recurring purchase patterns; (b) extracting
+product preferences and generating buyer intents; (c) aggregating buyer-level behavioral signals to
+construct buyer archetypes; and (d) composing intent and archetype into the buyer persona that drives
+the live-browser agent.
+This design enables SimGym to preserve each storefront’s empirical customer distribution, align
+agent profiles with observed engagement and conversion patterns, and scale persona construction
+across diverse merchants without manual tuning. We describe the implementation details in Section 3.
+
+2.2   Agent Architecture
+
+Unlike existing offline simulation approaches Zhang et al. [2025b], SimGym adopts a VLM-powered
+browser agent architecture that executes shopping sessions directly on live storefronts through a
+full browser environment. To operate reliably across heterogeneous and dynamically changing
+e-commerce interfaces, this architecture combines multimodal web perception, action planning,
+memory management, and guarded browser execution, as shown in Figure 7. We describe each
+component below.
+Multimodal Web Perception. SimGym simulation agents observe each page through two comple-
+mentary modalities provided to the VLM at every decision step: (a) textual web structure information,
+represented by a DOM-derived accessibility tree that abstracts the page into a hierarchy of elements,
+such as headings, buttons, and links, with unique reference IDs mapped to DOM locations for
+unambiguous action targeting Deng et al. [2023], Zhou et al. [2023]; and (b) visual page perception,
+represented by a page screenshot that captures the rendered storefront experience as it would be
+presented to a real shopper, including layout, imagery, typography, color, and visual emphasis.
+The accessibility tree provides a compact, action-oriented representation that preserves the semantic
+structure needed for navigation and element selection, while the screenshot complements this repre-
+sentation with the rendered visual context conveyed by storefront design, promotional content, and
+product imagery. Combining these modalities allows SimGym simulation agents to reason about
+interface changes whose effects are primarily visual, such as hero redesigns, banner prominence,
+
+
+                                                 3
+and color-led merchandising, while maintaining stable, DOM-grounded action execution across
+heterogeneous storefront designs.
+Action Planning. SimGym simulation agents follow an observe-plan-act loop commonly used in
+autonomous agent architectures Park et al. [2023]. In this design, the simulation agent serves as a
+high-level planner: at each decision step, it determines whether the shopping session should terminate
+and, if not, generates the next browser-level action to be executed by a dedicated browser controller.
+To support goal-directed and persona-conditioned decisions, SimGym assembles a state-conditioned
+planning context for the VLM that contains: (a) the assigned shopping goal; (b) the generated buyer
+persona (see Section 3), including exploration depth, price sensitivity, product preferences, and value
+orientation; (c) session memory summarizing prior actions, observations, and intermediate outcomes;
+(d) the current browser state, represented by the URL, the DOM-derived accessibility tree, and the
+page screenshot; and (e) guardrails specifying permissible checkout and cart operations.
+Given this context, each decision step proceeds through three stages: (a) observe, where the agent
+observes the current page state and retrieves the accumulated session memory; (b) plan, where the
+VLM produces a schema-constrained response containing its reasoning, a termination decision, and a
+proposed next action if the session should continue; and (c) act, where the system either terminates
+the session or passes the predicted action to the dedicated browser controller for execution on the
+live page. The action specification includes the action type, target element, and required arguments,
+making the model output directly parseable by downstream execution logic.
+After execution, the controller records the resulting page transition, action outcome, and relevant
+observations, then appends this information to session memory for subsequent planning steps. This
+loop repeats until the simulation agent completes its shopping goal or triggers a guardrail. The process
+keeps each decision grounded in the current page state while preserving session-level continuity
+across the full browsing trajectory. We provide an example agent trajectory in Appendix E.
+Memory Management. The simulation agents maintain an episodic session memory that accumulates
+the complete browsing trajectory, including the initial navigation context, prior observations, model
+reasoning and decisions, executed actions, action outcomes, and any error states. This memory is
+incorporated into the planning context at each decision step, allowing the agent to maintain temporal
+coherence across multi-step shopping sessions. By conditioning on previously viewed products,
+attempted interactions, and failed actions, the agent can reduce redundant behavior and make more
+consistent decisions across the browsing trajectory, mirroring how real shoppers maintain and use
+browsing context during product exploration.
+Guardrails. To improve reliability in open-ended web environments, SimGym uses guardrails that
+constrain execution and support recovery from common failure modes. These mechanisms include:
+(a) loop protection, which detects repeated identical actions and prevents unbounded execution Pan
+et al. [2024]; (b) step and time budgets, which bound the duration of each simulation; (c) model
+retry logic, which retries failed VLM calls with error context; and (d) error propagation, which
+passes browser execution failures back to the agent to support informed recovery rather than blind
+retry. These guardrails ensure that simulations recover or terminate gracefully when agents encounter
+unexpected page states, execution failures, or reasoning errors.
+
+
+2.3   Evaluation Protocol
+
+The evaluation protocol connects simulated shopping behavior to behavioral shifts observed in
+human traffic on production storefronts, and is designed to evaluate whether simulated agents predict
+the effect of real interface changes, rather than merely producing plausible browsing traces. The
+protocol consists of two stages: (a) ground-truth construction that identifies paired control and
+treatment storefront variants with sufficient traffic and substantive UI differences, while excluding
+pairs whose A2C signal would be dominated by non-theme factors such as overlapping promotional
+campaigns, merchandising or assortment shifts, pricing changes, and new-shop ramp-up periods; and
+(b) predictive-validity measurement that compares simulated and observed human shifts in add-to-cart
+behavior using alignment rate and Pearson correlation.
+The protocol operates only on per-agent session logs and observed storefront outcomes, and is
+therefore agnostic to the upstream persona generation pipeline and browser-agent architecture.
+Alternative persona generators or agent implementations can be integrated and evaluated using the
+
+
+                                                   4
+same evaluation protocol under the modularized design. We describe the ground-truth dataset and
+metric definitions in detail in Section 4.
+
+
+3   Persona Generation
+
+Building synthetic shoppers that can predict real customer behavior requires agent profiles grounded
+in each merchant’s traffic distribution. Storefronts often serve distinct buyer populations with
+heterogeneous intents, preferences, and browsing behaviors. For example, a boutique fitness brand can
+exhibit a significantly different traffic composition than a sporting-goods retailer. Unlike traditional
+persona generation which relies on UX intuition with fictional personas, we directly extract shopper
+intents and behavioral preferences from each shop’s clickstream data. To prevent evaluation leakage,
+persona construction uses historical clickstreams disjoint from the A/B sessions used for ground-truth
+A2C estimation. Capturing merchant-specific shopper heterogeneity at scale entails two design
+objectives: (a) generated behavioral preferences should reflect the empirical distribution of buyer
+types observed on each storefront; and (b) the pipeline should scale across a large and heterogeneous
+set of merchants without manual persona engineering or store-specific tuning. Guided by these design
+objectives, we construct agent personas through a six-stage pipeline.
+Stage 1: Session-Level Clustering. We represent each storefront session as a feature vector spanning
+engagement (duration, event count), exploration depth (product views, distinct items), search behavior,
+funnel progression (A2C, checkout, purchase), and economic value (cart value, order value). Features
+are standardized via z-scoring across sessions, and we apply k-means clustering with k-means++
+Arthur et al. [2007] initialization. We use k = 5 selected by an elbow-style analysis of k-means
+inertia and cluster-size balance. Each session is assigned to its nearest centroid, with the standardized
+distance retained as a measure of assignment uncertainty.
+Stage 2: Product Preference Extraction. For each (shop, cluster) pair, we construct an input record
+containing shop metadata (name and industry), the cluster identifier, and an aggregate summary
+of products browsed or purchased by sessions in the cluster. We use GPT-5 Singh et al. [2025] to
+extract product preferences from this record and output a structured JSON object with three fields:
+(a) product categories, listing up to ten broad categories such as “sneakers” or “athletic wear”; (b)
+individual products, listing up to ten frequently browsed or purchased products in the cluster; and
+(c) a brief reasoning. We restrict categories to generic descriptors rather than shop-specific product
+names to improve reuse in downstream persona generation.
+Stage 3: Buyer Intent Generation. We generate a structured shopping intent for each agent with
+two components: (a) product target, sampled from the Stage 2 product categories associated with
+the agent’s cluster and paired with a buyer archetype from the same cluster, so that agents share a
+behavioral profile but vary in shopping targets; and (b) purchase-decision guide, a fixed instruction
+that asks the agent to research available options, defer purchase by default, and add a product to
+cart only when the product clearly fits the assigned archetype and the storefront experience provides
+sufficient purchase confidence. To keep intents reusable across storefront variants, we exclude
+bundles, sizes, discounts, and UI-specific details from the product target.
+Stage 4: Buyer Behavior Aggregation. For each (shop, cluster) pair, let n denote the number of
+simulated agents allocated to that cluster. We select the n sessions nearest to the cluster centroid,
+using centroid proximity to obtain representative behavioral examples for agent construction. We
+then aggregate the selected sessions at the buyer level to compute cross-session summaries including
+session counts, funnel outcomes (A2C, checkout, purchase), average cart and order values, and
+product interaction histories.
+Stage 5: Buyer Archetype Construction. We construct buyer archetypes as multi-dimensional
+profiles rather than single mutually exclusive labels, allowing multiple traits to coexist (e.g., price-
+sensitive and ethics-oriented). Each buyer is represented along five continuous dimensions grouped
+into behavioral and value dimensions (Table 1). Behavioral dimensions describe how the buyer shops
+and are computed from aggregated clickstream statistics. Value dimensions describe what product
+attributes appear to drive choices. For each value axis, we identify relevant products using predefined
+keyword sets (e.g., “handcrafted”, “organic”, “commercial grade”) and compare their prevalence
+among browsed and purchased items, separating general interest from revealed purchase preference.
+Finally, we use GPT-5 to output a structured JSON with a score for each archetype dimension and a
+concise rationale. The full schema and an example output are shown in Figure 5.
+
+
+                                                   5
+                                 Table 1: Buyer Archetype Dimensions
+    Dimension           Type         Description
+    Price sensitivity   Behavioral   Premium / mid-range / budget, inferred from browsed vs. purchased price gaps
+                                     with category-aware normalization
+    Exploration depth   Behavioral   0–1 score based on session duration, searches, and product views
+    Premium focus       Values       Attention to luxury, craftsmanship, prestige
+    Performance focus   Values       Emphasis on durability, reliability, specifications
+    Ethics focus        Values       Interest in sustainability, ethical sourcing
+
+Stage 6: Prompt Composition. We form each agent persona by pairing a Stage 3 shopping intent
+with a Stage 5 buyer archetype from the same cluster. The final prompt combines the product target,
+purchase-decision guide, behavioral and value profiles, and cluster-level product preferences from
+Stage 2. This yields personas that reflect observed product interests and multi-dimensional buyer
+traits. Figure 6 shows an example persona output.
+
+4      Evaluation Protocol
+In this section, we describe the evaluation protocol along two dimensions: (a) constructing a ground-
+truth dataset to capture how human shoppers respond to storefront changes; and (b) defining evaluation
+metrics to measure predictive validity across diverse buyer types.
+
+4.1     Ground Truth Construction
+
+To assess the predictive validity of SimGym, we construct a ground-truth dataset from real A/B
+experiments of theme changes on the e-commerce platform. Each experiment compares a control
+storefront against a treatment storefront that differs in visual presentation or layout, allowing us to
+measure human A2C shifts directly from real buyer traffic exposed to the two variants. We select
+shops using two criteria: (a) sufficient traffic in both control and treatment groups to support reliable
+human A2C estimation; and (b) substantial visual or layout differences between the paired storefront
+variants.
+Since the paired storefront variants vary in magnitude, from minor styling tweaks to complete layout
+redesigns, we employ Gemini 3 Pro Google DeepMind [2025b] as a strong VLM evaluator to jointly
+inspect page screenshots and the parsed DOM, characterize the change in each control-treatment
+pair, and stratify the dataset by change magnitude. We additionally apply quality-control filters to
+exclude pairs whose A2C signal would be dominated by non-theme factors (overlapping promotional
+campaigns, merchandising or assortment shifts, pricing changes, and new-shop ramp-up periods),
+and require that the remaining theme changes are non-trivial. This yields a final dataset of 50 shops,
+each containing a paired control-treatment storefront comparison, a summary of the theme change,
+and observed human A2C shifts between variants.
+
+4.2     Evaluation Methodology
+
+We evaluate SimGym by measuring predictive validity against real human outcomes. Rather than
+comparing exact browsing trajectories, we assess whether simulated agents predict the behavioral
+shifts induced by storefront changes. We use A2C rate as the primary outcome, as it directly reflects
+purchase intent and corresponds to a key optimization target for merchants. Our evaluation focuses
+on two dimensions of predictive validity: (a) for directional validity, we use alignment rate as the
+percentage of shops for which the sign of the agent-predicted A2C shift between storefront variants
+matches the sign of the observed human A2C shift; and (b) for magnitude validity, we use the Pearson
+correlation coefficient between agent-predicted and human-observed A2C shifts across shops. We
+report 95% confidence intervals for both metrics over the n=50 shops. Computation details are in
+Section G.
+5      Experiments
+In this section, we evaluate SimGym simulations on 50 real-world shops spanning 16 countries and
+11 product categories (Figure 2). These 50 shops have ground-truth A2C shifts constructed from
+observed human behavior across control and treatment storefront variants with visually driven theme
+
+
+                                                    6
+Figure 2: Dataset distribution of the 50-storefront golden set spanning 16 countries and 11 industries.
+It includes smaller markets and specialized categories to support evaluation across diverse storefronts.
+
+      Table 2: Overall simulation evaluation under different LLMs for agent decision making.
+        Model                          Align. (%) Align. 95% CI Corr. Corr. 95% CI Runtime/shop
+        Gemini 3 Flash                    77.0         [66.0, 87.0]     0.55    [0.32, 0.72]        5.3 min
+        Gemini 3 Flash (text only)        70.0         [58.0, 82.0]     0.49    [0.25, 0.68]        4.5 min
+        GPT-OSS (text only)               59.0         [47.0, 71.0]     0.41    [0.15, 0.62]       12.8 min
+
+
+changes, using the procedure described in Section 4.1. We report all metrics on the skimmers cohort,
+the largest non-bouncer traffic segment, which accounts for 64.5% of all engaged sessions. This
+cohort exhibits substantive purchase intent with a roughly 9.5% session-level A2C rate, and its A2C
+shifts are highly correlated with whole-shop A2C shifts.3
+Each agent uses the Stagehand browser-automation library Browserbase [2026] as the browser
+controller for operating live storefronts. In our experiments, we use proprietary models for agent
+decision making through public APIs (Gemini 3 Flash Google DeepMind [2025a]) and serve open-
+source models on an internal cluster with 40 NVIDIA B200 GPUs (GPT-OSS Agarwal et al. [2025]).
+In each simulation, we run 600 agents per shop. To reduce stochastic variation, we repeat each
+shop-level simulation twice and report metrics averaged over the two trials.
+
+5.1   Overall Evaluation
+
+Table 2 reports the overall simulation performance under different models used for agent decision
+making. We make the following key observations. First, Gemini 3 Flash with visual integration
+achieves the strongest simulation quality, reaching 77% directional alignment and 0.55 correlation
+with observed human A2C shifts. This indicates that a strong backbone model paired with full
+multimodal agent perception provides the best predictive agreement with real behavioral responses.
+Second, the comparison between Gemini 3 Flash with and without visual input demonstrates the
+value of multimodal perception, as the vision-enabled agent improves both alignment (77% vs. 70%)
+and correlation (0.55 vs. 0.49) over its text-only counterpart. This suggests that visually salient
+storefront features (e.g., image quality, layout density, and trust cues) provide behavioral signals that
+are only coarsely captured by DOM structure alone and help agents better predict buyer responses to
+interface changes. Third, GPT-OSS underperforms the Gemini 3 Flash configurations, suggesting
+that a performance gap remains between open-source and leading proprietary models for agent
+decision making. However, the GPT-OSS text-only agent still achieves 59% alignment and 0.41
+correlation, producing meaningful simulation signals despite lacking visual input. This suggests that
+SimGym maintains reasonable predictive validity with less capable open-source models, highlighting
+the robustness of the framework beyond proprietary multimodal systems. Finally, SimGym supports
+efficient per-shop simulation across model configurations. With a 600-agent budget, a single-shop
+simulation completes in 5.3 minutes for Gemini 3 Flash with vision, 4.5 minutes for text-only Gemini
+3 Flash, and under 13 minutes for GPT-OSS. These runtimes suggest that SimGym supports rapid
+storefront evaluation across different agent decision-making models.
+   3 A2C shift denotes the change in human A2C rate between the control and treatment storefront variants. Across the 50
+
+shops, A2C shifts measured on the skimmers cohort are highly correlated with those measured on whole-shop traffic after
+excluding immediate bouncers (r ≈ 0.89; Appendix F).
+
+
+                                                           7
+                  Table 3: Effect of persona and intent inputs on predictive validity.
+           Configuration          Alignment (%)    Align. 95% CI    Correlation   Corr. 95% CI
+           Full Persona                 77.0         [66.0, 87.0]      0.55        [0.32, 0.72]
+           Shopping Intent Only         44.0         [32.0, 56.0]      0.02       [-0.26, 0.30]
+           Product Only                 51.0         [38.0, 64.0]      -0.14      [-0.41, 0.14]
+
+
+
+
+                     (a) Full Persona    (b) Shopping Intent Only   (c) Product Only
+
+Figure 3: Human-agent agreement in A2C shifts. Each panel plots human-observed versus agent-
+predicted ∆A2C rates under a persona input variant. The dashed line denotes y=x.
+5.2     Ablation Studies
+
+This section presents two key ablations based on the Gemini 3 Flash vision-enabled agent to quantify
+the impact of SimGym’s persona generation and memory management components on overall
+simulation quality.
+
+5.2.1    Effect of Persona Generation Strategy
+To quantify the effect of persona and intent inputs from the persona generation pipeline (see Section 3),
+we compare three variants on the same 50-shop golden set: Full Persona (a buyer archetype with a
+shopping intent), Shopping Intent Only (a target product with a purchase-decision guide), and Product
+Only (only the target product to shop for without buyer archetype or purchase guide).
+Table 3 demonstrates that the full persona representation is central to predictive validity. First, Full
+Persona achieves the strongest performance, with 77% directional alignment and 0.55 correlation
+with observed human A2C shifts. Second, removing the buyer archetype substantially degrades
+both metrics: Shopping Intent Only drops to 44% alignment with near-zero correlation, indicating
+that product targets and purchase intentions alone do not capture sufficient behavioral heterogeneity.
+Finally, Product Only performs worst, with chance-level alignment (51%) and the lowest correlation.
+These results indicate that accurate simulation depends on population-specific behavioral variation
+encoded by the buyer archetype. Figure 3 further supports this pattern at the shop level. Full Persona
+shows the strongest human-agent agreement, while Shopping Intent Only and Product Only scatter
+diffusely with weak correspondence to human A2C shifts.
+
+5.2.2    Effect of Memory Management Strategy
+We study the effect of episodic session memory on simulation quality by comparing the full agent
+with a variant that removes memory access. In the no-memory setting, the agent receives only the
+current page state and persona at each step, without access to prior actions or observations.
+Table 4 shows that removing episodic session memory substantially degrades predictive validity.
+Without memory, directional alignment drops to 42%, and correlation collapses to 0, indicating that
+the agent no longer recovers either the direction or magnitude of human A2C shifts. This suggests that
+session memory is essential for coherent multi-step shopping behavior and for producing simulation
+outcomes that remain predictive of real buyer responses. A failure-mode analysis further attributes
+this degradation to navigation incoherence. Without memory, 70.7% of diverged agents become
+stuck in navigation loops. This suggests that memoryless agents often fail to track visited pages
+or attempted actions, preventing them from reaching the product-evaluation stage where storefront
+changes can meaningfully affect A2C decisions.
+
+
+                                                    8
+                      Table 4: Effect of session memory on predictive validity.
+             Configuration   Alignment (%)      Align. 95% CI       Correlation    Corr. 95% CI
+             With Memory           77.0             [66.0, 87.0]        0.55        [0.32, 0.72]
+             No Memory             42.0             [30.0, 54.0]        0.00       [-0.28, 0.28]
+
+
+
+
+                        (a) Directional alignment            (b) Pearson correlation
+Figure 4: Agent sample-size sensitivity on the 50-shop golden set. Shaded bands denote the 10th–90th
+percentile range over 1000 bootstrap resamples.
+
+5.3   Sensitivity Analysis
+
+Since shop-level simulated A2C shifts are estimated from a finite set of buyer-agent sessions, the
+agent budget (i.e., the number of agents per shop simulation) determines both estimate variance
+and simulation cost. We therefore select the agent budget by identifying where additional agents
+yield diminishing gains in aggregate predictive validity. Using a completed Gemini 3 Flash run
+with vision and full persona on the 50-shop golden set, we evaluate finite-sample stability via
+bootstrap resampling. For each agent budget from 50 to 700, we resample buyer-agent sessions with
+replacement within each shop, recompute shop-level agent ∆A2C, and then recompute cross-shop
+Pearson correlation and directional alignment against human ∆A2C. We perform 1000 bootstrap
+resamples for each agent budget.
+Figure 4 shows the finite-sample behavior of the evaluation metrics with two key findings: (a) For
+directional validity, alignment rises from 67% at 50 agents to 73% by 300 agents, with little additional
+improvement through 700 agents. (b) For magnitude validity, correlation increases from 0.48 at a
+budget of 50 to 0.54 by 300, after which gains plateau; the 10th–90th percentile band also narrows
+from 0.17 at 50 agents to 0.05 at 600 agents. Based on these findings, we use an agent budget of 600
+in all experiments, which places the simulation beyond the observed stability plateau and provides
+reliable estimates with additional buffer for finite-sample variability and session-level failures.
+
+6     Conclusion
+We presented SimGym, a framework for e-commerce A/B test simulation that uses traffic-grounded
+VLM-powered browser agents to interact with live storefront variants and predict the effects of
+interface changes on user behavior. The framework includes a traffic-grounded persona generation
+pipeline, a multimodal browser agent architecture with memory and guardrails, and an evaluation
+protocol that validates simulated outcome shifts against observed human outcomes. Empirical results
+on 50 real storefront changes show that SimGym achieves strong agreement with observed human
+add-to-cart shifts while significantly reducing evaluation cycles, enabling rapid experimentation
+without exposing real buyers to candidate variants.
+Limitations and Future Work. Our study is conducted on a single major e-commerce platform.
+While the evaluation covers a 50-shop golden set of curated A/B-tested storefront changes spanning
+16 countries and 11 product industries, generalization beyond this setting remains to be tested. We
+also report results without post-training alignment on human traces, whose impact on predictive
+validity remains to be validated. Important future directions include extending the framework beyond
+a single platform and beyond add-to-cart shifts to broader behavioral targets, and improving agent
+fidelity through post-training alignment on human traces. More broadly, SimGym can serve as
+an inner loop for automated UI exploration, enabling candidate interface changes to be proposed,
+screened, and prioritized in simulation before merchant-facing experiments.
+
+
+                                                       9
+References
+Sandhini Agarwal, Lama Ahmad, Jason Ai, Sam Altman, Andy Applebaum, Edwin Arbus, Rahul K Arora,
+  Yu Bai, Bowen Baker, Haiming Bao, et al. gpt-oss-120b & gpt-oss-20b model card. arXiv preprint
+  arXiv:2508.10925, 2025.
+David Arthur, Sergei Vassilvitskii, et al. k-means++: The advantages of careful seeding. In Soda, volume 7,
+  pages 1027–1035, 2007.
+Ahmed Awadallah, Yash Lara, Raghav Magazine, Hussein Mozannar, Akshay Nambi, Yash Pandya, Aravind
+  Rajeswaran, Corby Rosset, Alexey Taymanov, Vibhav Vineet, et al. Fara-7b: An efficient agentic model for
+  computer use. arXiv preprint arXiv:2511.19663, 2025.
+Browserbase. Stagehand: The ai browser automation framework. https://github.com/browserbase/
+  stagehand, 2026.
+Hongru Cai, Yongqi Li, Wenjie Wang, Fengbin Zhu, Xiaoyu Shen, Wenjie Li, and Tat-Seng Chua. Large
+  language models empowered personalized web agents. In Proceedings of the ACM on Web Conference 2025,
+  pages 198–215, 2025.
+Sanxing Chen, Sam Wiseman, and Bhuwan Dhingra. Chatshop: Interactive information seeking with language
+  agents. arXiv preprint arXiv:2404.09911, 2024.
+De Chezelles, Thibault Le Sellier, Sahar Omidi Shayegan, Lawrence Keunho Jang, Xing Han Lù, Ori Yoran,
+  Dehan Kong, Frank F Xu, Siva Reddy, Quentin Cappart, et al. The browsergym ecosystem for web agent
+  research. arXiv preprint arXiv:2412.05467, 2024.
+Xiang Deng, Yu Gu, Boyuan Zheng, Shijie Chen, Sam Stevens, Boshi Wang, Huan Sun, and Yu Su. Mind2web:
+  Towards a generalist agent for the web. Advances in Neural Information Processing Systems, 36:28091–28114,
+  2023.
+Bradley Efron. Bootstrap methods: Another look at the jackknife. The Annals of Statistics, 7(1):1–26, 1979.
+Google DeepMind. Gemini 3 flash - model card. https://storage.googleapis.com/deepmind-media/
+  Model-Cards/Gemini-3-Flash-Model-Card.pdf, December 2025a. Model card. Published December
+  2025; updated 17 December 2025.
+Google DeepMind. Gemini 3 pro - model card. https://storage.googleapis.com/deepmind-media/
+  Model-Cards/Gemini-3-Pro-Model-Card.pdf, December 2025b. Model card update: December 2025.
+Yu Gu, Kai Zhang, Yuting Ning, Boyuan Zheng, Boyu Gou, Tianci Xue, Cheng Chang, Sanjari Srivastava,
+  Yanan Xie, Peng Qi, et al. Is your llm secretly a world model of the internet? model-based planning for web
+  agents. arXiv preprint arXiv:2411.06559, 2024.
+Izzeddin Gur, Hiroki Furuta, Austin Huang, Mustafa Safdari, Yutaka Matsuo, Douglas Eck, and Aleksandra
+   Faust. A real-world webagent with planning, long context understanding, and program synthesis. arXiv
+   preprint arXiv:2307.12856, 2023.
+Akira Kasuga and Ryo Yonetani. Cxsimulator: A user behavior simulation using llm embeddings for web-
+  marketing campaign assessment. In Proceedings of the 33rd ACM International Conference on Information
+  and Knowledge Management, pages 3817–3821, 2024.
+Yijun Liu, Wu Liu, Xiaoyan Gu, Yong Rui, Xiaodong He, and Yongdong Zhang. Lmagent: A large-scale
+   multimodal agents society for multi-user simulation. arXiv preprint arXiv:2412.09237, 2024.
+Yuxuan Lu, Bingsheng Yao, Hansu Gu, Jing Huang, Zheshen Wang, Yang Li, Jiri Gesi, Qi He, Toby Jia-Jun
+  Li, and Dakuo Wang. UXAgent: An LLM-agent-based usability testing framework for web design. In
+  Extended Abstracts of the CHI Conference on Human Factors in Computing Systems (CHI EA ’25), 2025.
+  doi: 10.1145/3706599.3719729.
+Yougang Lyu, Xiaoyu Zhang, Lingyong Yan, Maarten de Rijke, Zhaochun Ren, and Xiuying Chen. Deepshop:
+  A benchmark for deep research shopping agents. arXiv preprint arXiv:2506.02839, 2025.
+Saab Mansour, Leonardo Perelli, Lorenzo Mainetti, George Davidson, and Stefano D’Amato. Paars: Persona
+  aligned agentic retail shoppers. In Proceedings of the 1st Workshop for Research on Agent Language Models
+  (REALM 2025), pages 143–159, 2025.
+Yichen Pan, Dehan Kong, Sida Zhou, Cheng Cui, Yifei Leng, Bing Jiang, Hangyu Liu, Yanyi Shang, Shuyan
+  Zhou, Tongshuang Wu, et al. Webcanvas: Benchmarking web agents in online environments. arXiv preprint
+  arXiv:2406.12373, 2024.
+
+
+                                                     10
+Joon Sung Park, Joseph O’Brien, Carrie Jun Cai, Meredith Ringel Morris, Percy Liang, and Michael S Bernstein.
+  Generative agents: Interactive simulacra of human behavior. In Proceedings of the 36th annual acm symposium
+  on user interface software and technology, pages 1–22, 2023.
+
+Ralph Peeters, Aaron Steiner, Luca Schwarz, Julian Yuya Caspary, and Christian Bizer. Webmall–a multi-shop
+  benchmark for evaluating web agents [technical report]. arXiv preprint arXiv:2508.13024, 2025.
+
+Tim Rieder, Marian Schneider, Mario Truss, Vitaly Tsaplin, Alina Rublea, Sinem Dere, Francisco Chicharro Sanz,
+  Tobias Reiss, and Mustafa Doga Dogan. SimAB: Simulating A/B tests with persona-conditioned AI agents
+  for rapid design evaluation. arXiv preprint arXiv:2603.01024, 2026.
+
+Aaditya Singh, Adam Fry, Adam Perelman, Adam Tart, Adi Ganesh, Ahmed El-Kishky, Aidan McLaughlin,
+  Aiden Low, AJ Ostrow, Akhila Ananthram, et al. Openai gpt-5 system card. arXiv preprint arXiv:2601.03267,
+  2025.
+
+Lu Sun, Shihan Fu, Bingsheng Yao, Yuxuan Lu, Wenbo Li, Hansu Gu, Jiri Gesi, Jing Huang, Chen Luo, and
+  Dakuo Wang. Llm agent meets agentic ai: Can llm agents simulate customers to evaluate agentic-ai-based
+  shopping assistants? arXiv preprint arXiv:2509.21501, 2025.
+
+Huaixiao Tou, Ying Zeng, Cong Ma, Muzhi Li, Minghao Li, Weijie Yuan, He Zhang, and Kai Jia. Shoppingcomp:
+  Are llms really ready for your shopping cart? arXiv preprint arXiv:2511.22978, 2025.
+
+Dakuo Wang, Ting-Yao Hsu, Yuxuan Lu, Hansu Gu, Limeng Cui, Yaochen Xie, William Headean, Bingsheng
+  Yao, Akash Veeragouni, Jiapeng Liu, et al. Agenta/b: Automated and scalable web a/btesting with interactive
+  llm agents. arXiv preprint arXiv:2504.09723, 2025a.
+
+Jiangyuan Wang, Kejun Xiao, Qi Sun, Huaipeng Zhao, Tao Luo, Jian Dong Zhang, and Xiaoyi Zeng. Shop-
+   pingbench: A real-world intent-grounded shopping benchmark for llm-based agents. arXiv preprint
+   arXiv:2508.04266, 2025b.
+
+Lei Wang, Jingsen Zhang, Xu Chen, Yankai Lin, Ruihua Song, Wayne Xin Zhao, and Ji-Rong Wen. Recagent:
+  A novel simulation paradigm for recommender systems. arXiv preprint arXiv:2306.02552, 2023.
+
+Ziyi Wang, Yuxuan Lu, Wenbo Li, Amirali Amini, Bo Sun, Yakov Bart, Weimin Lyu, Jiri Gesi, Tian Wang, Jing
+  Huang, et al. Opera: A dataset of observation, persona, rationale, and action for evaluating llms on human
+  online shopping behavior simulation. arXiv preprint arXiv:2506.05606, 2025c.
+
+Ziyi Wang, Yuxuan Lu, Yimeng Zhang, Jing Huang, and Dakuo Wang. Customer-R1: Personalized simulation
+  of human behaviors via RL-based LLM agent in online shopping. arXiv preprint arXiv:2510.07230, 2025d.
+Shunyu Yao, Howard Chen, John Yang, and Karthik Narasimhan. Webshop: Towards scalable real-world
+  web interaction with grounded language agents. Advances in Neural Information Processing Systems, 35:
+  20744–20757, 2022.
+An Zhang, Yuxin Chen, Leheng Sheng, Xiang Wang, and Tat-Seng Chua. On generative agents in recommen-
+  dation. In Proceedings of the 47th international ACM SIGIR conference on research and development in
+  Information Retrieval, pages 1807–1817, 2024.
+
+Yimeng Zhang, Jiri Gesi, Ran Xue, Tian Wang, Ziyi Wang, Yuxuan Lu, Sinong Zhan, Huimin Zeng, Qingjun
+  Cui, Yufan Guo, et al. See, think, act: Online shopper behavior simulation with vlm agents. arXiv preprint
+  arXiv:2510.19245, 2025a.
+
+Yimeng Zhang, Tian Wang, Jiri Gesi, Ziyi Wang, Yuxuan Lu, Jiacheng Lin, Sinong Zhan, Vianne Gao,
+  Ruochen Jiao, Junze Liu, et al. Shop-r1: Rewarding llms to simulate human behavior in online shopping via
+  reinforcement learning. arXiv preprint arXiv:2507.17842, 2025b.
+
+Shuyan Zhou, Frank F Xu, Hao Zhu, Xuhui Zhou, Robert Lo, Abishek Sridhar, Xianyi Cheng, Tianyue Ou,
+  Yonatan Bisk, Daniel Fried, et al. Webarena: A realistic web environment for building autonomous agents.
+  arXiv preprint arXiv:2307.13854, 2023.
+
+
+
+
+                                                     11
+A    Broader Impact
+
+SimGym studies offline simulation for A/B testing e-commerce storefronts. Its primary positive
+impact is to reduce the need to expose real customers to untested interface variants. By allowing
+merchants to pre-screen potentially risky redesigns in simulation, SimGym can help reduce user
+exposure to suboptimal or frustrating shopping experiences, accelerate iteration from multi-week
+online experiments to substantially faster offline evaluation, and prioritize which variants should be
+evaluated with real traffic.
+We also recognize several potential risks. First, live-browser agents should be clearly separated
+from real user traffic so that simulated sessions do not contaminate merchant analytics, marketing
+attribution, or downstream recommender training. Second, automated UI optimization could be
+misused to reinforce manipulative or deceptive design patterns that improve short-term conversion
+at the expense of user well-being. Any deployment should therefore couple predictive-validity
+objectives with explicit ethical, usability, and user-experience constraints. Third, persona construction
+from production clickstream data is privacy-sensitive. Such data should be processed only under
+appropriate data-use agreements, with de-identification, aggregation where applicable, minimum-
+cohort thresholds, and strict access controls to prevent leakage of individual browsing behavior.
+
+
+B    Buyer Archetype Construction
+
+
+
+
+                        Figure 5: Buyer Archetype Construction Framework.
+
+
+                                                   12
+                                Figure 6: Persona Extracted Output.
+
+
+Figure 5 details the buyer archetype construction process. Given aggregated buyer data from Stage 4,
+we compute scores along five continuous dimensions organized into two categories:
+Behavioral dimensions capture how buyers shop:
+       • Price sensitivity: Measures the gap between maximum browsed price and average purchased
+         price. Buyers are labeled as budget (>50% gap), mid-range (30–50% gap), or premium
+         (<30% gap), with category-aware normalization to account for product-specific price
+         distributions.
+       • Exploration depth: A 0–1 score derived from session duration, search count, and product
+         views, mapped to shallow (0–0.35), moderate (0.35–0.65), or deep (0.65–1.0) exploration
+         regimes.
+Values dimensions capture why buyers choose products:
+       • Premium focus: Attention to luxury, craftsmanship, and prestige.
+       • Performance focus: Emphasis on durability, reliability, and specifications.
+       • Ethics focus: Interest in sustainability and ethical sourcing.
+For each values dimension, we identify products containing relevant keywords (e.g., “handcrafted,”
+“commercial grade,” “organic”) and compare the proportion in browsed vs. purchased items to
+infer revealed preferences. An LLM processes these signals with category-aware taxonomy and
+deterministic decision rules, outputting a structured JSON with scores, confidence estimates, and
+reasoning traces.
+
+
+C    Persona Extracted Output
+
+Figure 6 presents a representative output from our persona generation pipeline described in Sec-
+tion 2.1. The visualization illustrates how the six-stage pipeline transforms raw clickstream data into
+a structured agent prompt.
+
+
+                                                 13
+                                    Figure 7: Agent Architecture.
+
+
+The Intent component, generated in Stage 3, pairs a sampled product target (here, “chairs”) with
+the fixed shopping guide described in Section 3, which anchors purchase decisions to the archetype.
+The Shopping Profile encodes two behavioral dimensions derived from Stage 4’s buyer behavior
+aggregation and Stage 5’s archetype construction: (1) Price Tier is set to "Budget" (price-conscious
+and value-focused), reflecting category-aware price sensitivity computed from the gap between
+browsed and purchased price points; (2) Exploration Depth is classified as "Shallow" (direct and
+focused), derived from the buyer’s session duration, search frequency, and product view counts.
+The Values section captures the buyer’s "Performance & Reliability" orientation, one of three values
+dimensions in our framework (see Table 1). This classification emerges from Stage 5’s analysis of
+keyword-matched product interaction patterns (e.g., "durable," "professional-grade," "certified").
+Finally, the Shopping Experience Preferences operationalize the persona into actionable behavioral
+guidance. These preferences are derived from the intersection of behavioral and values dimensions:
+Budget Tier Preferences specify responsiveness to discount signals, social proof, and urgency cues,
+while Performance Value Preferences emphasize attention to detailed specifications, customer reviews,
+and transparency about materials. Together, these components enable the agent to exhibit coherent,
+persona-consistent behavior throughout the shopping session.
+
+D    Agent Architecture
+Figure 7 visualizes the observe–plan–act loop introduced in Section 2.2. At each step:
+       • Observe. The agent reads the current browser state (URL, accessibility tree, and screenshot)
+         and retrieves the running session memory.
+       • Plan. The VLM produces a schema-constrained response containing its reasoning, a
+         termination decision, and–if the session should continue–the next action to take.
+       • Act. The browser controller executes the action on the live storefront and writes the resulting
+         page transition and outcome back to session memory for the next step.
+An episodic session memory carries the full trajectory forward across steps for temporal coherence,
+and a guardrail layer (loop protection, step and time budgets, model retry, and error propagation)
+wraps the loop to enforce graceful termination on failure. A full worked trajectory under this loop is
+given in Section E.
+
+E    Agent Trace Example
+In this section, we present a complete trace of a SimGym agent completing a shopping task on an
+anonymous store, specializing in 3D printed fidget toys and collectible figures. The agent’s goal is
+to find and purchase a premium-quality collectible mini, with a buyer persona emphasizing luxury
+materials, refined craftsmanship, and moderate exploration depth.
+
+
+                                                  14
+                       Figure 8: Agent Reasoning During Initial Navigation.
+
+
+Table 5: Session-cluster distribution on the 50-shop golden set. Skimmers (highlighted) is the cohort
+used throughout Section 5.
+                     Cluster               % of sessions   A2C rate    Bounce rate
+                     Immediate bouncers           59.1%        0.0%          100%
+                     Skimmers (ours)              26.4%        9.5%            0%
+                     Engaged browsers             11.2%       32.3%            0%
+                     Purchase-ready                2.4%       90.1%            0%
+                     Deep researchers              0.9%       27.8%            0%
+
+
+Figure 8 shows the agent’s initial reasoning as it begins navigating the store. The agent explores
+multiple collections (Figure 9), systematically rejecting low-priced items that don’t match its premium
+preferences. Figure 10 captures the agent’s reasoning as it moves between collections: “The current
+collection does not contain any high-priced, premium-quality collectible minis that match the buyer
+profile’s emphasis on luxury materials and refined craftsmanship.” Rather than settling for budget
+options priced at $4–7, the agent efficiently shifts between collections, a behavior consistent with its
+moderate exploration depth.
+After exploring multiple collections, the agent identifies a suitable product: the Premium Crystal
+Wing Dragon (Figure 11a), priced at $33.18. The agent’s reasoning confirms the match: “I have
+found a product that matches my buyer profile: it is presented as a premium edition, uses high-quality
+3D printing, offers refined craftsmanship, and is priced higher than the low-cost mystery packs.”
+The agent selects product options and adds the item to cart (Figure 11b). Figure 12 shows the final
+reasoning as the agent proceeds to checkout, concluding: “Given the moderate exploration depth,
+further browsing is unnecessary; proceeding to checkout will fulfill the buying intent.”
+This trace illustrates persona-consistent behavior throughout an extended shopping journey. The
+agent’s premium preference led it to reject multiple budget-priced collections before identifying a
+suitable $33.18 product, while its moderate exploration depth prevented excessive browsing once a
+match was found.
+
+
+F    Cohort Coverage and Representativeness
+
+Table 5 reports the cluster distribution of all sessions on the 50-shop golden set, computed from the
+same session clustering used in Section 2.1. The skimmers cohort is the largest cluster of engaged
+
+
+                                                  15
+                                                  (a)
+
+
+
+
+                                                  (b)
+
+
+
+
+                                                  (c)
+
+Figure 9: Screenshots of Agent Browsing. (a) Minis collection ($7–9). (b) Dragons collection
+($4–$30). (c) Axolotls collection ($6–$18).
+
+
+Table 6: Per-shop human ∆A2C in the skimmers cohort vs. whole-shop signals (Pearson correlation
+across 50 shops).
+                     Comparison                                          Pearson r
+                     Skimmers vs. whole shop (all sessions)                0.75
+                     Skimmers vs. whole shop excl. immediate bouncers      0.89
+
+
+
+
+(non-bouncing) sessions; the immediate-bounce cluster is excluded from any reported metric since it
+carries no UI-engagement signal, and the remaining three clusters are individually insignificant to
+support stable per-shop ∆A2C estimates.
+To check that reporting on a single cohort does not distort the shop-level picture, we compare the
+per-shop human ∆A2C in the skimmers cohort against (i) the whole-shop signal across all sessions
+and (ii) the whole-shop signal with the immediate-bounce cluster excluded. Pearson correlation
+across the 50 shops is r≈0.75 for (i) and r≈0.89 for (ii); see Table 6. The cohort signal is therefore a
+faithful proxy for the engaged shop-level signal.
+
+
+G    Confidence Interval Computation
+
+We report 95% confidence intervals for the two headline predictive-validity metrics, alignment rate
+and Pearson correlation, over the n=50 shops in the golden set. Each shop is the unit of analysis and
+
+
+                                                  16
+                   Figure 10: Agent Reasoning During Collection Exploration.
+
+
+
+
+                                               (a)
+
+
+
+
+                                               (b)
+
+Figure 11: Product Selection and Add-to-cart. (a) Premium Crystal Wing Dragon product page
+($33.18). (b) Add-to-cart confirmation.
+
+
+contributes one paired (∆A2Chuman , ∆A2Csim ) observation, averaged across the two trials per shop
+(Section 5).
+Alignment rate. We use the percentile bootstrap Efron [1979] over shops. For each of B=10,000
+resamples, we draw n=50 shops with replacement from the golden set and recompute alignment rate
+as the fraction of resampled shops on which the trial-averaged sign of the agent A2C shift agrees
+with the sign of the human A2C shift. The reported 95% CI is the empirical 2.5th–97.5th percentile
+interval over the B bootstrap replicates.
+Pearson    correlation.  We use the Fisher z-transform on the n=50 paired shop observations: z =
+1
+     
+       1+r
+                                   √
+2 ln 1−r with standard error 1/ n − 3, after which the symmetric z-interval is back-transformed
+to the r scale. This is the standard parametric CI for the Pearson coefficient.
+Both procedures share the same unit of analysis (the shop) and the same sample size (n=50), so the
+intervals are directly comparable across the two metrics within each table.
+
+
+
+                                               17
+Figure 12: Agent Reasoning During Purchase Decision and Checkout.
+
+
+
+
+                               18
+

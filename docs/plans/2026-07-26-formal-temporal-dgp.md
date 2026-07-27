@@ -1,5 +1,10 @@
 # V1 Formal Temporal Demand DGP and E2/E3 Plan
 
+> Historical plan: the CGPZ calibration and bridge below were
+> superseded by `2026-07-26-rl4rs-v1-redesign.md`. The current
+> structural DGP retains the same five mechanisms but is calibrated to
+> pre-test RL4RS response statistics.
+
 > Date: 2026-07-26
 >
 > Status: frozen before any formal E2/E3 reward result is run.

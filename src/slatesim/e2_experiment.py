@@ -944,11 +944,11 @@ def run_structural_e2(
             calibrated_prediction_ladder(
                 panel.demand,
                 {
-                    "Chronos-native-error": (
-                        0.5202030837714948
+                    "RL4RS-RandomForest-error": (
+                        0.0578482567679464
                     ),
-                    "RF-history-error": (
-                        0.6898657875882237
+                    "RL4RS-Chronos-error": (
+                        0.0646022561256041
                     ),
                 },
                 seed=seed + 5_000,
@@ -1270,7 +1270,7 @@ def run_structural_e2(
         )
     table.to_csv(
         table_dir
-        / "table2_structural_policy_value.csv",
+        / "table4_structural_policy_value.csv",
         index=False,
     )
     replicates.to_csv(
@@ -1288,26 +1288,7 @@ def run_structural_e2(
         / "structural_prediction_ladder.csv",
         index=False,
     )
-    bridge_path = (
-        table_dir
-        / "table2_cgpz_bridge_policy_value.csv"
-    )
-    if not bridge_path.exists():
-        raise FileNotFoundError(
-            "run the CGPZ E2 bridge before structural E2"
-        )
-    combined = pd.concat(
-        [
-            pd.read_csv(bridge_path),
-            table,
-        ],
-        ignore_index=True,
-    )
-    combined.to_csv(
-        table_dir
-        / "table2_simulator_policy_value.csv",
-        index=False,
-    )
+    combined = table.copy()
     audit = {
         "experiment": "E2 formal structural DGP",
         "seeds": list(E2_SEEDS),
@@ -1322,6 +1303,18 @@ def run_structural_e2(
         ),
         "interaction_training_records_per_cell": (
             3_000
+        ),
+        "prediction_error_controls": {
+            "RL4RS-RandomForest-error": (
+                0.0578482567679464
+            ),
+            "RL4RS-Chronos-error": (
+                0.0646022561256041
+            ),
+        },
+        "prediction_error_definition": (
+            "RL4RS held-out purchase-count WMAPE, used only "
+            "as a relative synthetic forecast-noise control"
         ),
         "demand_config": asdict(demand_config),
         "evidence_boundary": (

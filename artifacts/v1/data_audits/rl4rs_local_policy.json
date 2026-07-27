@@ -1,0 +1,64 @@
+{
+  "active_test_periods": 20,
+  "alphas": [
+    0.0,
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.2,
+    0.5,
+    1.0
+  ],
+  "endpoints": {
+    "Forecast-PL|T=1": {
+      "zero_joint_probability_fraction": 0.019665507845532275,
+      "zero_step_probability_fraction": 0.004395168446657689
+    },
+    "Forecast-PL|T=2": {
+      "zero_joint_probability_fraction": 0.019665507845532275,
+      "zero_step_probability_fraction": 0.004395168446657689
+    },
+    "Interaction-PL|T=1": {
+      "zero_joint_probability_fraction": 0.019665507845532275,
+      "zero_step_probability_fraction": 0.004395168446657689
+    },
+    "Interaction-PL|T=2": {
+      "zero_joint_probability_fraction": 0.019665507845532275,
+      "zero_step_probability_fraction": 0.004395168446657689
+    }
+  },
+  "estimand": "incremental page GMV relative to the logger",
+  "evidence_boundary": "official checkpoint reconstruction rather than known randomized assignment probability",
+  "experiment": "RL4RS local-policy neighbourhood",
+  "gate": {
+    "maximum_js": 0.02,
+    "maximum_total_variation": 0.1,
+    "maximum_weight": 100.0,
+    "maximum_weight_mean_error": 0.05,
+    "maximum_weight_q999": 10.0,
+    "minimum_ess_fraction": 0.2
+  },
+  "interaction_fit": {
+    "coefficient_bound": [
+      -5.0,
+      5.0
+    ],
+    "interaction_strength": 1.0904630144176823,
+    "item_observations": 1800000,
+    "mean_pair_similarity": 0.016335883090154033,
+    "probability_scale_coefficient": 0.20977656233285233,
+    "raw_logit_coefficient": 1.0904630144176823,
+    "training_rows": 200000
+  },
+  "mixture_modes": [
+    "slate",
+    "step"
+  ],
+  "reference_paper": "Liang and Vlassis, Local Policy Improvement for Recommender Systems, arXiv:2212.11431v2",
+  "test_rows": 106430,
+  "uncertainty": "20-active-day cluster sandwich with Student-t(19) critical value and 2000-replicate day-cluster bootstrap"
+}

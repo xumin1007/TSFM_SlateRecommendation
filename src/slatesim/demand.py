@@ -18,19 +18,19 @@ def latent_demand(world: World, config: SimConfig, rng: np.random.Generator) -> 
 @dataclass(frozen=True)
 class TemporalDemandConfig:
     periods: int = 100
-    burn_in: int = 52
-    rho_d: float = 0.45
-    rho_category: float = 0.50
-    category_innovation_sd: float = 0.12
-    item_innovation_sd: float = 0.30
-    seasonal_period: int = 52
-    seasonal_amplitude_min: float = 0.10
-    seasonal_amplitude_max: float = 0.30
-    promotion_probability: float = 0.10
+    burn_in: int = 20
+    rho_d: float = 0.2693943762714916
+    rho_category: float = 0.3775996506772791
+    category_innovation_sd: float = 0.16398696881807637
+    item_innovation_sd: float = 0.35090652852717985
+    seasonal_period: int = 7
+    seasonal_amplitude_min: float = 0.10679788326248366
+    seasonal_amplitude_max: float = 0.2660534235055503
+    promotion_probability: float = 0.10000343064942194
     promotion_log_uplift: float = float(
-        np.log(2.0)
+        0.4749021412804035
     )
-    inactive_probability: float = 0.03
+    inactive_probability: float = 0.085646748392062
     inactive_logit_sd: float = 0.75
 
 

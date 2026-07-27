@@ -25,10 +25,11 @@
   "evidence_boundary": "ordered-slate OPE inside the formal simulator",
   "experiment": "E3 simulator OPE",
   "prediction_control": {
-    "log_noise_sigma": 0.6662152032615923,
-    "target_wmape": 0.5202030837714948,
-    "wmape": 0.5202030837714948
+    "log_noise_sigma": 0.07229081661528093,
+    "target_wmape": 0.0578482567679464,
+    "wmape": 0.0578482567679464
   },
+  "prediction_error_definition": "RL4RS RandomForest held-out purchase-count WMAPE, used as a synthetic forecast-noise control",
   "target_policy_training": "independent training log per repetition",
   "weight_clipping": null
 }

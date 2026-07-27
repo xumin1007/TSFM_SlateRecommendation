@@ -739,7 +739,7 @@ def run_obd_calibration(
     )
     summary_path = (
         table_dir
-        / "table4_obd_calibration.csv"
+        / "table6_obd_calibration.csv"
     )
     replicate_path = (
         replicate_dir

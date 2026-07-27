@@ -1,0 +1,40 @@
+{
+  "best_test_model_descriptive_only": "RandomForest-AR",
+  "bin_seconds": 86400,
+  "config": {
+    "ewma_alpha": 0.3,
+    "random_forest_estimators": 300,
+    "random_forest_min_samples_leaf": 5,
+    "random_seed": 12345,
+    "ridge_alphas": [
+      0.1,
+      1.0,
+      10.0
+    ],
+    "train_fraction": 0.6,
+    "validation_fraction": 0.2
+  },
+  "evidence_boundary": "observational exposure-conditioned response; not exposure-free retail demand",
+  "experiment": "RL4RS response forecasting",
+  "model_diagnostics": {
+    "RandomForest-AR": {
+      "estimators": 300,
+      "min_samples_leaf": 5
+    },
+    "Ridge-AR": {
+      "selected_alpha": 0.1,
+      "validation_wmae_by_alpha": {
+        "0.1": 0.04979435756365914,
+        "1.0": 0.049794394345092974,
+        "10.0": 0.04979476210998266
+      }
+    }
+  },
+  "periods": 131,
+  "prediction_bundle": "data/processed/rl4rs/forecast_prediction_cubes.npz",
+  "runtime_seconds": 4.171188833191991,
+  "seasonal_period": 7,
+  "target_definition": "purchase probability conditional on logged exposure",
+  "train_end": 78,
+  "validation_end": 104
+}

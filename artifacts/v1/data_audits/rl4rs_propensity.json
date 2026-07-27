@@ -1,0 +1,23 @@
+{
+  "checkpoint_keras_version": "2.2.4-tf",
+  "checkpoint_output_actions": 382,
+  "checkpoint_sha256": "e44641c354d0ddee6b265d5458f49b9298407ce1347779c1e4664d1f7ed62077",
+  "evidence_boundary": "model-checkpoint reconstruction, not a known randomized assignment probability",
+  "experiment": "RL4RS official logged-policy propensity reconstruction",
+  "joint_log_probability": {
+    "maximum": -25.416915893554688,
+    "median": -35.79237365722656,
+    "minimum": -52.3759880065918
+  },
+  "probability_reconstruction": "exactly reproduces released behavior_model.py layer normalization over output slices 1:40, 40:148, and 148:end; no replacement model was trained",
+  "released_item_actions": 283,
+  "released_schema_incompatibility": "the third official probability slice includes output indices through 381 while released item_info ends at 283; historical logs also include duplicate/special mask violations, so later environment masks cannot be retroactively imposed without assigning zero probability to observed actions",
+  "rows": 937949,
+  "runtime_seconds": 28.83830212522298,
+  "step_probability": {
+    "maximum": 0.0964442789554596,
+    "median": 0.019454048946499825,
+    "minimum": 3.1018957088235766e-05
+  },
+  "steps": 9
+}

@@ -7,19 +7,19 @@
   "context_construction": "two users per each of 100 weeks; one shared candidate set per week",
   "contexts_per_seed_cell": 200,
   "demand_config": {
-    "burn_in": 52,
-    "category_innovation_sd": 0.12,
+    "burn_in": 20,
+    "category_innovation_sd": 0.16398696881807637,
     "inactive_logit_sd": 0.75,
-    "inactive_probability": 0.03,
-    "item_innovation_sd": 0.3,
+    "inactive_probability": 0.085646748392062,
+    "item_innovation_sd": 0.35090652852717985,
     "periods": 100,
-    "promotion_log_uplift": 0.6931471805599453,
-    "promotion_probability": 0.1,
-    "rho_category": 0.5,
-    "rho_d": 0.45,
-    "seasonal_amplitude_max": 0.3,
-    "seasonal_amplitude_min": 0.1,
-    "seasonal_period": 52
+    "promotion_log_uplift": 0.4749021412804035,
+    "promotion_probability": 0.10000343064942194,
+    "rho_category": 0.3775996506772791,
+    "rho_d": 0.2693943762714916,
+    "seasonal_amplitude_max": 0.2660534235055503,
+    "seasonal_amplitude_min": 0.10679788326248366,
+    "seasonal_period": 7
   },
   "epsilon": [
     0.1,
@@ -34,6 +34,11 @@
     1.0
   ],
   "interaction_training_records_per_cell": 3000,
+  "prediction_error_controls": {
+    "RL4RS-Chronos-error": 0.0646022561256041,
+    "RL4RS-RandomForest-error": 0.0578482567679464
+  },
+  "prediction_error_definition": "RL4RS held-out purchase-count WMAPE, used only as a relative synthetic forecast-noise control",
   "seeds": [
     101,
     202,

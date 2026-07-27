@@ -1,0 +1,3 @@
+dataset,rows,unique_sessions,unique_items,timestamp_min,timestamp_max,behavior_policy_ids,feedback_rate,duplicate_slate_fraction,location_violation_fraction,multiple_special_fraction,mean_logged_page_gmv,source_file_sha256
+Slate-SL,937949,937949,283,2992008,14223930,[1],0.5433529257276604,9.595404440966407e-05,0.0,0.012546524384588075,83.21123152751379,00bf26fce29454456bc50f1c1e97fb83c004fd2deff1e1d23cee861a55106fb9
+Slate-RL,781367,781367,283,8435205,21481584,[1],0.6767064786599781,0.0003468280590298797,0.0,0.008839636176086269,101.9860929627179,7a0ae3032705ada0b25a8f91fdc8edd7bac7979f29fad4cdd9aed0297036bc2e

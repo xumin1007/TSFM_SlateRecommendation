@@ -26,7 +26,7 @@
       "raw_column_count": 90,
       "reference_path": "data/raw/obd/open_bandit_dataset/random/all/all.csv",
       "reference_rows": 1374327,
-      "reference_standard_error": 5.0156074222759915e-05,
+      "reference_standard_error": 5.01560742227599e-05,
       "reference_value": 0.0034693344451502445,
       "target_probability": 0.0125,
       "user_feature_columns": [
@@ -58,7 +58,7 @@
       "raw_column_count": 44,
       "reference_path": "data/raw/obd/open_bandit_dataset/random/men/men.csv",
       "reference_rows": 452949,
-      "reference_standard_error": 0.00010608968954924399,
+      "reference_standard_error": 0.000106089689549244,
       "reference_value": 0.005124197205424894,
       "target_probability": 0.0294117647058823,
       "user_feature_columns": [
@@ -90,7 +90,7 @@
       "raw_column_count": 56,
       "reference_path": "data/raw/obd/open_bandit_dataset/random/women/women.csv",
       "reference_rows": 864585,
-      "reference_standard_error": 7.444707942226789e-05,
+      "reference_standard_error": 7.444707942226785e-05,
       "reference_value": 0.004815026862598819,
       "target_probability": 0.0217391304347826,
       "user_feature_columns": [

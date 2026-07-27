@@ -1,27 +1,33 @@
 {
   "checks": {
-    "bridge_sensitivity_failure_retained": true,
     "expected_table_rows": true,
-    "learned_oracle_exact_order": true,
+    "formal_calibration_passed": true,
     "obd_completed_without_runtime_failures": true,
     "obd_expected_gate_pattern_retained": true,
-    "policy_evidence_split_complete": true,
-    "policy_regret_nonnegative": true,
-    "policy_values_finite": true,
+    "official_propensity_reconstructed": true,
     "prediction_rows_complete": true,
-    "simulator_null_is_exact": true,
-    "simulator_ope_completed": true
+    "rl4rs_data_audit_complete": true,
+    "rl4rs_logger_null_is_exact": true,
+    "rl4rs_overlap_failure_retained": true,
+    "rl4rs_recommendations_are_diagnostic": true,
+    "rl4rs_sensitivity_separate": true,
+    "structural_logger_null_is_exact": true,
+    "structural_ope_complete": true,
+    "structural_policy_complete": true,
+    "structural_policy_order_valid": true
   },
   "expected_negative_results": {
-    "bridge_rank_stable_across_sensitivity_grid": false,
     "obd_all_campaign_coverage_gate": false,
-    "obd_women_campaign_coverage_gate": false
+    "obd_women_campaign_coverage_gate": false,
+    "rl4rs_new_policies_identified": false
   },
   "passed": true,
   "table_rows": {
-    "table1": 8,
-    "table2": 480,
-    "table3": 18,
-    "table4": 9
+    "table1": 2,
+    "table2": 7,
+    "table3": 30,
+    "table4": 288,
+    "table5": 18,
+    "table6": 9
   }
 }

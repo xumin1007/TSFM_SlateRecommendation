@@ -1,0 +1,33 @@
+{
+  "betas": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    5.0,
+    10.0
+  ],
+  "config": {
+    "K": 3,
+    "M": 10,
+    "epsilon": 0.1,
+    "evaluation_rows": 3000,
+    "gamma0": 0.5,
+    "n_folds": 5,
+    "policy_training_rows": 2000,
+    "repetitions": 20,
+    "ridge_penalty": 1e-06,
+    "rollout_contexts": 10000
+  },
+  "coverage_definition": "95% normal interval with OPE and finite-rollout reference standard errors combined",
+  "evidence_boundary": "simulator-internal truth under the RL4RS-calibrated structural DGP",
+  "experiment": "RL4RS-calibrated simulator local-policy OPE",
+  "ordered_slates_enumerated": 720,
+  "policy": "mu times exp(standardized Qhat advantage / beta)",
+  "prediction_control": {
+    "log_noise_sigma": 0.07229081661528093,
+    "target_wmape": 0.0578482567679464,
+    "wmape": 0.0578482567679464
+  },
+  "reward_surrogate_training": "independent past logging-policy records"
+}

@@ -1,5 +1,10 @@
 # 附录 A：V1 固定候选集模拟器与 OPE 规范
 
+> **当前校准说明（2026-07-26）：** 模拟器结构仍适用，但原 CGPZ
+> 校准已由
+> [`../plans/2026-07-26-rl4rs-v1-redesign.md`](../plans/2026-07-26-rl4rs-v1-redesign.md)
+> 中的 RL4RS pre-test 时间统计校准取代；五类时序机制全部保留。
+
 > 日期：2026-07-26
 >
 > 适用范围：固定 \(R_t(M)\) 内的 ordered slate reranking

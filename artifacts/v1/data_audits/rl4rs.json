@@ -1,0 +1,85 @@
+{
+  "Slate-RL": {
+    "behavior_policy_ids": [
+      1
+    ],
+    "duplicate_slate_fraction": 0.0003468280590298797,
+    "feedback_rate": 0.6767064786599781,
+    "location_violation_fraction": 0.0,
+    "mean_logged_page_gmv": 101.9860929627179,
+    "multiple_special_fraction": 0.008839636176086269,
+    "rows": 781367,
+    "source_file_sha256": "7a0ae3032705ada0b25a8f91fdc8edd7bac7979f29fad4cdd9aed0297036bc2e",
+    "timestamp_max": 21481584,
+    "timestamp_min": 8435205,
+    "unique_items": 283,
+    "unique_sessions": 781367
+  },
+  "Slate-SL": {
+    "behavior_policy_ids": [
+      1
+    ],
+    "duplicate_slate_fraction": 9.595404440966407e-05,
+    "feedback_rate": 0.5433529257276604,
+    "location_violation_fraction": 0.0,
+    "mean_logged_page_gmv": 83.21123152751379,
+    "multiple_special_fraction": 0.012546524384588075,
+    "rows": 937949,
+    "source_file_sha256": "00bf26fce29454456bc50f1c1e97fb83c004fd2deff1e1d23cee861a55106fb9",
+    "timestamp_max": 14223930,
+    "timestamp_min": 2992008,
+    "unique_items": 283,
+    "unique_sessions": 937949
+  },
+  "item_info_sha256": "f71cc875e27325522132b96261f2089f21cb142f04ee6930a8d4dee0187d6ecb",
+  "official_reproduction_archive": {
+    "bytes": 2957285267,
+    "path": "data/raw/rl4rs/rl4rs_benchmark_materials.tar.bz2",
+    "sha256": "78e583545b4fc5f329b3d52581339b90db3abb8fb1b38b5a55429a6b20486b9f",
+    "source": "RL4RS official reproduction materials"
+  },
+  "response_panel": {
+    "bin_seconds": 86400,
+    "calibration_training_end": 104,
+    "exposures": 8441541,
+    "items": 283,
+    "periods": 131,
+    "purchase_rate": 0.5433529257276604,
+    "purchases": 4586736,
+    "timestamp_max": 14169600,
+    "timestamp_min": 2937600,
+    "zero_purchase_item_period_fraction": 0.43112238016885607
+  },
+  "temporal_calibration": {
+    "bin_seconds": 86400,
+    "category_innovation_sd": 0.16398696881807637,
+    "embedding_clusters": 20,
+    "fully_unobserved_calendar_periods": 30,
+    "inactive_probability": 0.085646748392062,
+    "item_base_logmean": -1.2741411605017996,
+    "item_base_logsd": 1.0228343709740944,
+    "item_innovation_sd": 0.35090652852717985,
+    "item_response_rate_logit_scale": {
+      "maximum": 0.8692880014480904,
+      "median": 0.4038966725043783,
+      "minimum": 0.002626494384736143
+    },
+    "median_lag1_log_response_correlation": 0.2693943762714916,
+    "median_seasonal_log_response_correlation": 0.450738027664993,
+    "n_items": 283,
+    "price_logmean": 3.492435105072102,
+    "price_logsd": 1.0213203276420426,
+    "promotion_evidence_boundary": "RL4RS has no verified promotion field; positive residual tail calibrates a synthetic shock only",
+    "promotion_like_log_uplift": 0.4749021412804035,
+    "promotion_like_probability": 0.10000343064942194,
+    "rho_category": 0.3775996506772791,
+    "rho_d": 0.2693943762714916,
+    "seasonal_amplitude_q25": 0.10679788326248366,
+    "seasonal_amplitude_q75": 0.2660534235055503,
+    "seasonal_period": 7,
+    "source": "RL4RS-Slate-SL pre-test panel",
+    "training_periods": 104,
+    "unobserved_item_period_fraction": 0.3819312313128568,
+    "zero_purchase_fraction": 0.085646748392062
+  }
+}

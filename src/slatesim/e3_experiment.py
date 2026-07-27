@@ -379,15 +379,15 @@ def run_structural_e3(
             calibrated_prediction_ladder(
                 panel.demand,
                 {
-                    "Chronos-native-error": (
-                        0.5202030837714948
+                    "RL4RS-validation-error": (
+                        0.0578482567679464
                     )
                 },
                 seed=12_345,
             )
         )
         prediction = predictions[
-            "Chronos-native-error"
+            "RL4RS-validation-error"
         ]
         M = cell["M"]
         for repetition in range(
@@ -662,7 +662,7 @@ def run_structural_e3(
         )
     table.to_csv(
         table_dir
-        / "table3_simulator_ope.csv",
+        / "table5_structural_ope.csv",
         index=False,
     )
     replicates.to_csv(
@@ -681,8 +681,12 @@ def run_structural_e3(
         "cells": list(E3_CELLS),
         "prediction_control": (
             prediction_diagnostics[
-                "Chronos-native-error"
+                "RL4RS-validation-error"
             ]
+        ),
+        "prediction_error_definition": (
+            "RL4RS RandomForest held-out purchase-count WMAPE, "
+            "used as a synthetic forecast-noise control"
         ),
         "target_policy_training": (
             "independent training log per repetition"

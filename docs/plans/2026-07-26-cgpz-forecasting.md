@@ -1,5 +1,9 @@
 # V1 CGPZ Forecasting and Data-Audit Plan
 
+> Historical plan: CGPZ was removed from the V1 main experiment on
+> 2026-07-26. Current prediction and slate experiments use RL4RS-Slate;
+> see `2026-07-26-rl4rs-v1-redesign.md`.
+
 > Date: 2026-07-26
 >
 > Role: real retail demand-prediction anchor and calibration input.

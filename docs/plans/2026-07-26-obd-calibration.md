@@ -53,7 +53,7 @@ Carlo error.
 ## Outputs
 
 - `artifacts/v1/data_audits/obd.json`;
-- `artifacts/v1/tables/table4_obd_calibration.csv`;
+- `artifacts/v1/tables/table6_obd_calibration.csv`;
 - per-repetition estimates used to compute bias, RMSE, coverage, mean
   interval width, ESS, and failure rate.
 
